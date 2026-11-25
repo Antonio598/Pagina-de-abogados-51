@@ -4,7 +4,7 @@
 //
 // No lleva precio, ni cuenta atrás, ni cupo: quien se está yendo de una landing
 // de defensa laboral no necesita que lo apuren, necesita otra vía para preguntar.
-// Ofrece el asistente y la sección de cómo trabajamos, y nada más.
+// Ofrece el asistente y la calculadora de riesgo, y nada más.
 //
 // Aparece una sola vez por sesión, nunca en el formulario ni después de pagar, y
 // se cierra con Esc, con clic fuera o con dos botones visibles.
@@ -153,12 +153,12 @@ export const ExitIntent = ({ agenteUrl }: { agenteUrl?: string }) => {
             </a>
           )}
           <TrackedLink
-            href="/consulta#como-trabajamos"
+            href="/consulta#calculadora"
             variant="secondary"
             size="lg"
             className="w-full"
             event="cta_agenda"
-            payload={{ section: "salida", element_id: "exit_proceso" }}
+            payload={{ section: "salida", element_id: "exit_calculadora" }}
             onClick={() => setAbierto(false)}
           >
             {s.ctaProceso}

@@ -14,6 +14,7 @@ import { Accordion } from "@/components/ui/Accordion";
 import { VideoBlock } from "@/components/landing/VideoBlock";
 import { AgenteIaLink } from "@/components/landing/AgenteIaLink";
 import { ReadingProgress, SpotlightCard, TrazoIcono, WordReveal } from "@/components/landing/Efectos";
+import { CalculadoraRiesgo } from "@/components/landing/CalculadoraRiesgo";
 import { EquipoBlock } from "@/components/landing/EquipoBlock";
 import { ExitIntent } from "@/components/landing/ExitIntent";
 import { RevelarSecciones } from "@/components/landing/RevelarSecciones";
@@ -36,6 +37,30 @@ const d = (ms: number) => ({ ["--d" as string]: `${ms}ms` }) as React.CSSPropert
 
 /** Enlace al alta llevando la situación, para que el formulario llegue resuelto. */
 const hrefSituacion = (id: string) => `/consulta/agendar?situacion=${id}`;
+
+/** Botón + respaldo. Se repite tras cada bloque de argumentos, siempre igual. */
+const CtaBloque = ({ id, texto }: { id: string; texto: string }) => (
+  <div className="mt-8">
+    <MagneticLink
+      href="#servicios"
+      size="lg"
+      arrow
+      className="w-full"
+      event="cta_agenda"
+      payload={{ section: "landing", element_id: id }}
+    >
+      {texto}
+    </MagneticLink>
+    <ul className="mt-4 space-y-1.5">
+      {landing.respaldo.map((x) => (
+        <li key={x} className="flex gap-2 text-[0.85rem] text-carbon/80">
+          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-dorado-2" strokeWidth={1.75} aria-hidden />
+          <span>{x}</span>
+        </li>
+      ))}
+    </ul>
+  </div>
+);
 
 // Landing de campaña para anuncios de Meta. Defensa laboral patronal.
 // Mobile-first: una sola columna, CTA siempre a un pulgar y barra fija inferior.
@@ -85,6 +110,18 @@ export default async function LandingPage() {
           <p className="anim-rise-lcp mt-5 text-[1.0625rem] leading-relaxed text-carbon/90" style={d(140)}>
             {landing.hero.text}
           </p>
+
+          {/* Primer botón dentro de la primera pantalla del teléfono. */}
+          <MagneticLink
+            href="#servicios"
+            size="lg"
+            arrow
+            className="mt-6 w-full"
+            event="cta_agenda"
+            payload={{ section: "hero", element_id: "hero_cta_arriba" }}
+          >
+            {landing.hero.cta}
+          </MagneticLink>
 
           <ul className="mt-6 space-y-2.5" data-stagger="">
             {landing.hero.puntos.map((p) => (
@@ -166,6 +203,31 @@ export default async function LandingPage() {
         </div>
       </section>
 
+      {/* Diálogo interno: que se reconozca antes de ofrecerle nada ------ */}
+      <section className="mx-auto max-w-2xl px-4 py-12">
+        <p className="eyebrow" data-reveal="">
+          {landing.pensamientos.eyebrow}
+        </p>
+        <h2 className="font-display type-h2 mt-2 text-balance text-azul" data-reveal="">
+          {landing.pensamientos.title}
+        </h2>
+
+        <ul className="mt-6 space-y-3" data-stagger="">
+          {landing.pensamientos.items.map((x) => (
+            <li
+              key={x}
+              className="font-display rounded-brand border-l-2 border-dorado bg-blanco px-4 py-3 text-[1.08rem] leading-snug text-azul"
+              data-reveal=""
+            >
+              {x}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-6 text-[1.0625rem] text-carbon/90" data-reveal="">
+          {landing.pensamientos.cierre}
+        </p>
+      </section>
+
       {/* Las tres situaciones ------------------------------------------- */}
       <section className="mx-auto max-w-2xl px-4 py-12" aria-labelledby="situaciones-titulo">
         <p className="eyebrow" data-reveal="">
@@ -210,6 +272,48 @@ export default async function LandingPage() {
             </div>
           ))}
         </div>
+      </section>
+
+      {/* Errores: consecuencias literales de la ley, con su artículo ---- */}
+      <section className="mx-auto max-w-2xl px-4 py-12">
+        <p className="eyebrow" data-reveal="">
+          {landing.errores.eyebrow}
+        </p>
+        <h2 className="font-display type-h2 mt-2 text-balance text-azul" data-reveal="">
+          {landing.errores.title}
+        </h2>
+
+        <ol className="mt-7 space-y-6" data-stagger="">
+          {landing.errores.items.map((e) => (
+            <li key={e.titulo} className="flex gap-3" data-reveal="">
+              <X className="mt-1 size-5 shrink-0 text-dorado-2" strokeWidth={2.25} aria-hidden />
+              <span>
+                <span className="block font-medium text-azul">{e.titulo}</span>
+                <span className="mt-1 block text-[0.98rem] text-carbon/85">{e.texto}</span>
+                <span className="mt-1 block text-xs text-carbon/70">{e.ley}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-6 text-xs text-carbon/70">{landing.errores.nota}</p>
+      </section>
+
+      {/* Calculadora de riesgo ------------------------------------------ */}
+      <section id="calculadora" className="mx-auto max-w-2xl scroll-mt-16 px-4 pb-12">
+        <p className="eyebrow" data-reveal="">
+          {landing.calculadora.eyebrow}
+        </p>
+        <h2 className="font-display type-h2 mt-2 text-balance text-azul" data-reveal="">
+          {landing.calculadora.title}
+        </h2>
+
+        <p className="mt-3 text-carbon/85" data-reveal="">
+          {landing.calculadora.text}
+        </p>
+        <div className="mt-6" data-reveal="">
+          <CalculadoraRiesgo />
+        </div>
+        <CtaBloque id="calculadora_cta" texto={landing.calculadora.cta} />
       </section>
 
       {/* Solo defensa patronal ------------------------------------------ */}
@@ -272,16 +376,7 @@ export default async function LandingPage() {
           <FotoDespacho />
         </div>
 
-        <MagneticLink
-          href="#servicios"
-          size="lg"
-          arrow
-          className="mt-8 w-full"
-          event="cta_agenda"
-          payload={{ section: "como-trabajamos", element_id: "proceso_cta" }}
-        >
-          {landing.hero.cta}
-        </MagneticLink>
+        <CtaBloque id="proceso_cta" texto={landing.hero.cta} />
       </section>
 
       {/* Video (solo si hay archivo configurado) ------------------------ */}
@@ -321,6 +416,41 @@ export default async function LandingPage() {
           <p className="mt-6 rounded-brand border-l-2 border-dorado bg-marfil p-4 text-[0.95rem] text-carbon/85" data-reveal="">
             {landing.recibes.honestidad}
           </p>
+        </div>
+      </section>
+
+      {/* Dos caminos ---------------------------------------------------- */}
+      <section className="mx-auto max-w-2xl px-4 py-12">
+        <p className="eyebrow" data-reveal="">
+          {landing.caminos.eyebrow}
+        </p>
+        <h2 className="font-display type-h2 mt-2 text-balance text-azul" data-reveal="">
+          {landing.caminos.title}
+        </h2>
+
+        <div className="mt-7 grid gap-4 sm:grid-cols-2" data-stagger="">
+          <div className="rounded-brand border border-gris bg-blanco p-5" data-reveal="">
+            <h3 className="font-display text-[1.15rem] text-carbon/75">{landing.caminos.solo.titulo}</h3>
+            <ul className="mt-4 space-y-2.5">
+              {landing.caminos.solo.items.map((x) => (
+                <li key={x} className="flex gap-2.5 text-[0.95rem] text-carbon/75">
+                  <X className="mt-0.5 size-4 shrink-0" strokeWidth={2} aria-hidden />
+                  <span>{x}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="rounded-brand border border-dorado bg-azul p-5 text-blanco" data-reveal="">
+            <h3 className="font-display text-[1.15rem]">{landing.caminos.contigo.titulo}</h3>
+            <ul className="mt-4 space-y-2.5">
+              {landing.caminos.contigo.items.map((x) => (
+                <li key={x} className="flex gap-2.5 text-[0.95rem] text-blanco/90">
+                  <Check className="mt-0.5 size-4 shrink-0 text-dorado" strokeWidth={2} aria-hidden />
+                  <span>{x}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </section>
 
@@ -390,7 +520,7 @@ export default async function LandingPage() {
                 event="cta_agenda"
                 payload={{ section: "servicios", element_id: p.id }}
               >
-                Contratar este servicio
+                Apartar mi sesión
               </MagneticLink>
             </div>
           ))}
@@ -491,6 +621,26 @@ export default async function LandingPage() {
           </div>
         </section>
       )}
+
+      {/* Resumen para quien baja directo al final ----------------------- */}
+      <section className="mx-auto max-w-2xl px-4 py-12">
+        <p className="eyebrow" data-reveal="">
+          {landing.resumen.eyebrow}
+        </p>
+        <h2 className="font-display type-h2 mt-2 text-balance text-azul" data-reveal="">
+          {landing.resumen.title}
+        </h2>
+
+        <ul className="mt-6 space-y-3" data-stagger="">
+          {landing.resumen.items.map((x) => (
+            <li key={x} className="flex gap-3 text-[0.98rem] text-carbon/90" data-reveal="">
+              <Check className="mt-0.5 size-[18px] shrink-0 text-dorado-2" strokeWidth={2} aria-hidden />
+              <span>{x}</span>
+            </li>
+          ))}
+        </ul>
+        <CtaBloque id="resumen_cta" texto={landing.hero.cta} />
+      </section>
 
       {/* Cierre -------------------------------------------------------- */}
       <section className="relative overflow-hidden bg-azul text-blanco">

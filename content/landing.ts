@@ -5,28 +5,31 @@
 // empresarial y personas morales con conflictos laborales con sus trabajadores.
 // No es una landing para trabajadores ni de servicios jurídicos generales.
 //
-// Quien llega acaba de recibir una demanda o un citatorio. El registro es
-// empático y profesional: vende porque genera confianza, no por presión.
+// Quien llega acaba de recibir una demanda o un citatorio. A petición de
+// VERITUM el registro es de respuesta directa: nombra el miedo, enseña lo que
+// cuesta equivocarse y ofrece la salida. La presión sale de la LEY, citada
+// artículo por artículo, nunca de exageraciones.
 //
 // Reglas que estos textos respetan:
 //   · No prometen ningún resultado.
 //   · No inventan cifras, testimonios, años de experiencia ni casos ganados:
 //     no existe fuente para ninguna de esas cosas.
-//   · No usan miedo ni urgencia artificial. No hay cuenta atrás ni descuento
-//     que caduque; el argumento es el crédito de representación, que es real.
+//   · Toda consecuencia que se menciona está en la LFT (texto DOF 14-05-2026).
+//     Si la ley cambia, se revisan `errores` y `calculadora`.
+//   · La única cuenta atrás es la promoción, y el servidor la hace cumplir.
 //   · Dicen en voz alta lo que NO hacemos (alcance patronal, sin garantías).
 // ============================================================================
 
 export const landing = {
   hero: {
     eyebrow: "Defensa laboral para patrones y empresas",
-    title: "¿Recibiste una demanda o un citatorio laboral?",
-    text: "Sabemos que enfrentar un conflicto laboral puede generar incertidumbre para ti y tu empresa. En VERITUM analizamos tu situación, te explicamos tus opciones con claridad y diseñamos una estrategia jurídica para atender tu caso y proteger los intereses de tu negocio.",
-    cta: "Revisar mi caso laboral",
+    title: "¿Te demandó un trabajador? No firmes ni ofrezcas nada sin saber cuánto está en juego",
+    text: "Tienes una demanda o un citatorio en la mano, un plazo corriendo y nadie que te hable de frente. En una videollamada de hasta 60 minutos, un abogado laboral del lado del patrón te explica qué te reclaman, qué está en juego y cuál es tu siguiente movimiento.",
+    cta: "Quiero saber cómo defenderme",
     puntos: [
-      "Atendemos solo del lado del patrón: es en lo que nos especializamos",
-      "Te decimos qué te reclaman, qué plazos corren y qué puedes hacer",
-      "Videollamada desde donde estés, en todo México",
+      "Dejas de adivinar: sabes qué te reclaman y qué plazo corre",
+      "Sales con tus siguientes pasos por escrito",
+      "Sin salir de tu negocio: por videollamada, en todo México",
     ],
   },
 
@@ -40,16 +43,121 @@ export const landing = {
     "En línea · todo México",
   ],
 
+  // Se repite bajo los botones. Las tres promesas ya existían en el servicio.
+  respaldo: [
+    "Pago seguro con Stripe",
+    "Si no podemos atender tu asunto, te devolvemos el importe",
+    "Si te representamos, lo que pagaste se descuenta de los honorarios",
+  ],
+
+  pensamientos: {
+    eyebrow: "Lo que no le has dicho a nadie",
+    title: "Si te llegó ese papel, probablemente hoy piensas esto",
+    items: [
+      "«Le di trabajo, le pagué siempre… y ahora me demanda.»",
+      "«¿Y si el juicio me cuesta lo que tardé años en construir?»",
+      "«¿Y si le pago ya, para quitármelo de encima?»",
+      "«¿Y si los demás empleados se enteran y hacen lo mismo?»",
+      "«No entiendo ni la mitad de lo que dice este documento.»",
+    ],
+    cierre:
+      "Es normal. Lo peligroso no es tener miedo: es decidir con él. Casi todo lo que angustia hoy es no saber, y eso sí tiene solución.",
+  },
+
+  errores: {
+    eyebrow: "Lo que de verdad cuesta caro",
+    title: "Cinco errores que pueden costarte el juicio aunque tengas la razón",
+    items: [
+      {
+        titulo: "No ir a la conciliación",
+        texto: "Si te citaron y no compareces, la ley prevé una multa de 50 a 100 UMA y se te tiene por inconforme con todo arreglo.",
+        ley: "Art. 684-E, fr. IV, LFT",
+      },
+      {
+        titulo: "No contestar la demanda a tiempo",
+        texto: "Tienes quince días. Si los dejas pasar, se tiene por admitido lo que te piden, salvo lo contrario a la ley, y pierdes el derecho a ofrecer pruebas.",
+        ley: "Art. 873-A, LFT",
+      },
+      {
+        titulo: "Contestar «por encima»",
+        texto: "El silencio y las evasivas hacen que se tengan por admitidos los hechos que no controviertes.",
+        ley: "Art. 873-A, LFT",
+      },
+      {
+        titulo: "Creer que el trabajador tiene que probarlo todo",
+        texto: "Si hay controversia, la fecha de ingreso, las faltas, el contrato o la causa del despido te toca probarlos a ti. Sin documentos, tu verdad pesa menos.",
+        ley: "Art. 784, LFT",
+      },
+      {
+        titulo: "Arreglarlo a solas con un papel firmado",
+        texto: "Un convenio debe cumplir requisitos y ratificarse ante la autoridad. Si se firma sin ella y contiene renuncia de derechos, esa parte puede reclamarse nula después de que ya pagaste.",
+        ley: "Art. 33, LFT",
+      },
+    ],
+    nota: "Información general. Cómo aplica a tu asunto se valora en la sesión.",
+  },
+
+  calculadora: {
+    eyebrow: "Haz tu cuenta",
+    title: "¿Cuánto puede crecer si no haces nada?",
+    text: "Mueve los controles. Es la cuenta que fija la ley cuando el despido se declara injustificado.",
+    salario: "Salario mensual del trabajador",
+    meses: "Meses desde el despido",
+    indemnizacion: "Tres meses de indemnización",
+    vencidos: "Salarios vencidos (hasta 12 meses)",
+    intereses: "Intereses (2 % mensual sobre 15 meses)",
+    resultado: "Podría llegar a",
+    crece: (n: string) => `Y cada mes que pasa puede sumar ${n} más.`,
+    nota: "Estimación ilustrativa con el artículo 48 de la LFT, para un despido que se declare injustificado. No predice tu caso: no incluye aguinaldo, vacaciones, prima de antigüedad ni otras prestaciones, y puede no proceder. El interés se muestra sin capitalizar.",
+    cta: "Quiero revisar mi caso real",
+  },
+
+  caminos: {
+    eyebrow: "Tienes dos caminos",
+    title: "De aquí a mañana puedes hacer una de dos cosas",
+    solo: {
+      titulo: "Seguir adivinando",
+      items: [
+        "Buscar respuestas a medianoche",
+        "Ofrecer dinero sin saber si lo debes",
+        "Descubrir el plazo cuando ya venció",
+        "Llegar a la audiencia a improvisar",
+      ],
+    },
+    contigo: {
+      titulo: "Saber dónde estás parado",
+      items: [
+        "Entender qué te reclaman",
+        "Conocer tus plazos antes de que venzan",
+        "Saber qué opciones tienes y qué riesgo trae cada una",
+        "Tener tus siguientes pasos por escrito",
+      ],
+    },
+  },
+
+  resumen: {
+    eyebrow: "Para quien bajó directo hasta aquí",
+    title: "En resumen",
+    items: [
+      "Te llegó una demanda o un citatorio, o ves venir el conflicto.",
+      "La ley pone plazos, y dejarlos pasar te quita defensas.",
+      "Una sesión de hasta 60 minutos por videollamada, con un abogado que en lo laboral defiende patrones.",
+      "Sales con tus opciones y tus siguientes pasos por escrito.",
+      "Si nos contratas y aceptamos tu caso, lo que pagaste se descuenta de los honorarios.",
+      "Si no podemos atenderte, te devolvemos el importe.",
+    ],
+  },
+
   situaciones: {
     eyebrow: "Empieza por aquí",
     title: "¿En cuál de estas situaciones estás?",
     text: "Identifica la tuya y te decimos cuál es el siguiente paso. Las demás contingencias laborales se atienden dentro de estas tres rutas.",
-    cta: "Revisar mi caso",
+    cta: "Este es mi caso",
   },
 
   soloPatronal: {
     eyebrow: "Nuestro alcance",
-    title: "Defendemos al patrón, y solo al patrón",
+    title: "Por fin, alguien de tu lado. Solo del tuyo",
     text: "No representamos a trabajadores en asuntos laborales. Lo decimos desde el principio por dos razones: porque así no hay conflicto de interés en tu asunto, y porque toda nuestra práctica está construida para el lado en el que tú estás.",
     puntos: [
       "Representación ante el Centro de Conciliación y defensa judicial.",
@@ -98,7 +206,7 @@ export const landing = {
 
   objeciones: {
     eyebrow: "Lo que suelen preguntarnos",
-    title: "Dudas legítimas antes de pagar",
+    title: "«Sí, pero…» Lo que te está frenando",
     items: [
       {
         objecion: "¿Y si mi caso no tiene solución?",
@@ -210,21 +318,21 @@ export const landing = {
   },
 
   cierre: {
-    title: "Los plazos laborales no esperan a que decidas",
-    text: "Pero tampoco hace falta decidir a ciegas. Una sesión basta para saber qué te reclaman, qué está en juego y qué puedes hacer.",
-    cta: "Revisar mi caso laboral",
+    title: "El plazo corre, decidas o no",
+    text: "Esta noche puedes volver a dormir con la duda, o dejar apartada la sesión en la que vas a empezar a resolverla.",
+    cta: "Quiero saber cómo defenderme",
   },
 
-  barra: { cta: "Revisar mi caso", asistente: "Preguntar" },
+  barra: { cta: "Defenderme", asistente: "Preguntar" },
 
   // Ventana al intentar salir. Es de AYUDA, no de retención: sin precio, sin
   // reloj y sin cupo. Solo ofrece otra vía a quien no quiere pagar todavía.
   salida: {
     eyebrow: "Antes de irte",
-    title: "¿Prefieres preguntar antes de pagar?",
-    text: "Si todavía no tienes claro si tu caso es para nosotros, pregúntale al asistente o lee cómo trabajamos. Sin compromiso.",
+    title: "¿Te vas sin saber cuánto está en juego?",
+    text: "Haz la cuenta en diez segundos, o pregúntale al asistente si tu caso es para nosotros. Sin compromiso.",
     ctaAsistente: "Preguntar al asistente",
-    ctaProceso: "Ver cómo trabajamos",
+    ctaProceso: "Calcular mi riesgo",
     cerrar: "Seguir leyendo",
   },
 

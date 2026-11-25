@@ -536,6 +536,10 @@ input[type="time"]::-webkit-calendar-picker-indicator {
    pinta las letras; si se pone en el contenedor, las palabras salen invisibles. */
 .palabra-brillo {
   display: inline-block;
+  /* El fondo recortado a texto solo pinta dentro de la caja: con line-height
+     1.06 se comía las colas de g, j, p y q. El margen compensa el relleno. */
+  padding-bottom: 0.16em;
+  margin-bottom: -0.16em;
   background-image: linear-gradient(100deg, var(--color-azul) 38%, var(--color-dorado) 50%, var(--color-azul) 62%);
   background-size: 300% 100%;
   background-position: 120% 0;

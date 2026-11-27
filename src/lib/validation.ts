@@ -57,7 +57,14 @@ export const reservaSchema = z.object({
   // solo el id: el precio lo pone el servidor a partir del catálogo.
   producto: z.enum(productoValues, { message: "Elige uno de los servicios." }),
   // Situación del patrón (defensa laboral). Opcional: /agenda no la usa.
-  situacion: z.enum(situacionValues).optional(),
+  //
+  // El <select> sin elegir manda "" y no undefined: sin aceptar "" aquí, quien
+  // llegaba desde el botón de servicios (sin situación preelegida) no podía
+  // pagar, y veía un error en inglés con los códigos internos.
+  situacion: z
+    .enum(situacionValues, { message: "Elige la situación que se parece más a la tuya." })
+    .optional()
+    .or(z.literal("")),
   terminos: z.literal(true, { message: "Es necesario aceptar los términos y el aviso de privacidad." }),
   origen: z.enum(["landing", "sitio"]),
   utm: z.record(z.string(), z.string().max(120)).optional(),

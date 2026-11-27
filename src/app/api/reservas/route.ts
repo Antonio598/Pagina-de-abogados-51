@@ -133,7 +133,7 @@ export async function POST(req: NextRequest) {
         ${data.descripcion || null}, ${data.urgente || null}, ${null},
         ${precio.centavos}, ${precio.moneda}, ${precio.conPromo},
         ${process.env.PRIVACY_NOTICE_VERSION ?? "pendiente"}, ${sql.json(data.utm ?? {})},
-        ${producto.id}, ${data.situacion ?? null}, ${creditoVigenciaDias}
+        ${producto.id}, ${data.situacion || null}, ${creditoVigenciaDias}
       )`;
     if (!fila?.id) {
       return NextResponse.json(
@@ -179,7 +179,7 @@ export async function POST(req: NextRequest) {
         folio: cita.folio,
         origen: cita.origen,
         producto: producto.id,
-        situacion: data.situacion ?? "",
+        situacion: data.situacion || "",
         promo: String(precio.conPromo),
         slot_start: cita.slot_start.toISOString(),
       },

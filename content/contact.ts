@@ -5,7 +5,7 @@ export const contact = {
   text: "Estos son nuestros datos de contacto. Escríbenos y revisaremos tu mensaje para confirmar si podemos ayudarte y cuál es el siguiente paso. Evita enviar información confidencial extensa hasta recibir indicaciones.",
   dataTitle: "Datos de contacto",
   /** Esta página no agenda nada: para eso están la agenda y la landing. */
-  noEsAgenda: "Esta página no reserva una sesión. Si quieres agendar una asesoría con horario y pago, hazlo desde la agenda.",
+  noEsAgenda: "Esta página no reserva una cita. Si quieres agendar tu llamada gratuita con día y hora, hazlo desde la agenda.",
   agendaCtaLabel: "Ir a la agenda",
   formTitle: "O escríbenos por aquí",
   formText: "Si prefieres dejar tu mensaje, llena este formulario y te respondemos por el medio que elijas.",
@@ -80,9 +80,9 @@ export const contactForm = {
 } as const;
 
 export const agenda = {
-  title: "Agenda asesoría",
+  title: "Agenda tu llamada gratuita",
   notice:
-    "La asesoría inicial tiene como finalidad conocer tu situación, revisar la información disponible y ofrecer una orientación preliminar. Agendar o pagar una asesoría no garantiza la aceptación del asunto ni un resultado determinado. La representación o realización de trabajos posteriores requiere confirmación expresa del alcance y honorarios. Si tienes una audiencia, vencimiento o notificación próxima, indícalo antes de reservar.",
+    "La primera llamada es gratuita: es una videollamada de acercamiento inicial de 30 minutos para conocer tu situación y decirte si podemos ayudarte. No es una asesoría completa ni garantiza la aceptación del asunto o un resultado determinado. Cualquier trabajo posterior requiere confirmar por escrito su alcance y honorarios. Si tienes una audiencia, un vencimiento o una notificación próxima, indícalo al agendar.",
   ack: "He leído este aviso y deseo continuar.",
   continueLabel: "Continuar",
   steps: ["Aviso", "Datos de la reserva", "Confirmación"],

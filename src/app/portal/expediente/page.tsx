@@ -3,8 +3,9 @@ import { Check, CircleDot, Download, FileUp, LogOut, Video } from "lucide-react"
 import { formatDateTimeLong } from "@/lib/booking";
 import { dbReady } from "@/lib/db";
 import { listarDocumentos, pesoLegible, TOPE_POR_CLIENTE, TOPE_POR_ENVIO } from "@/lib/documentos";
-import { citaDeSesion } from "@/lib/portal";
-import { destruirSesionPortal, getSesionPortal } from "@/lib/portal-auth";
+import { citaReciente, sesionPortalVigente } from "@/lib/portal";
+import { destruirSesionPortal } from "@/lib/portal-auth";
+import { rfcOculto } from "@/lib/rfc";
 import { checklistDe, portal } from "@content/portal";
 import { productoPorId } from "@content/productos";
 
@@ -17,7 +18,8 @@ async function salir() {
 }
 
 export default async function ExpedientePage({ searchParams }: PageProps<"/portal/expediente">) {
-  const sesion = await getSesionPortal();
+  // Firma válida Y alta activa: si el despacho revocó el acceso, se corta aquí.
+  const sesion = dbReady ? await sesionPortalVigente() : null;
   if (!sesion) redirect("/portal");
 
   const sp = await searchParams;
@@ -25,8 +27,8 @@ export default async function ExpedientePage({ searchParams }: PageProps<"/porta
   const error = typeof sp.error === "string" ? sp.error : undefined;
 
   const e = portal.expediente;
-  const cita = dbReady ? await citaDeSesion(sesion.aid, sesion.tel).catch(() => null) : null;
-  const documentos = dbReady ? await listarDocumentos(sesion.tel) : [];
+  const cita = await citaReciente(sesion.tel).catch(() => null);
+  const documentos = await listarDocumentos(sesion.tel);
   const checklist = checklistDe(cita?.situacion);
   const producto = productoPorId(cita?.producto_id);
   const restantes = Math.max(0, TOPE_POR_CLIENTE - documentos.length);
@@ -38,8 +40,8 @@ export default async function ExpedientePage({ searchParams }: PageProps<"/porta
           <p className="eyebrow">{e.eyebrow}</p>
           <h1 className="font-display type-h2 mt-1 text-azul">{e.title}</h1>
           <p className="mt-2 text-sm text-carbon/75">
-            Folio <span className="font-medium tabular-nums text-azul">{sesion.folio}</span>
-            {cita?.nombre && <> · {cita.nombre}</>}
+            {sesion.acceso.nombre ?? cita?.nombre ?? "Cliente"} · RFC{" "}
+            <span className="font-medium tabular-nums text-azul">{rfcOculto(sesion.acceso.rfc)}</span>
           </p>
         </div>
         <form action={salir}>

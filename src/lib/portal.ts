@@ -1,8 +1,11 @@
 import "server-only";
 import { db, t } from "./db";
+import { getSesionPortal, type SesionPortal } from "./portal-auth";
+import { rfcValido } from "./rfc";
 import { normalizarTelefono } from "./seguimiento";
 
-// Búsqueda del expediente del cliente para el portal.
+// Acceso al portal del cliente: teléfono + RFC, dados de alta por el despacho
+// en el panel (tabla portal_accesos).
 
 export type CitaPortal = {
   id: string;
@@ -16,44 +19,77 @@ export type CitaPortal = {
   enlace_sesion: string | null;
 };
 
-/** Forma del folio que genera `nuevoFolio()`: VER- más 6 caracteres. */
+export type AccesoPortal = {
+  id: string;
+  telefono_normalizado: string;
+  rfc: string;
+  nombre: string | null;
+  activo: boolean;
+};
+
+/**
+ * Forma del folio que genera `nuevoFolio()`: VER- más 6 caracteres. El portal
+ * ya no lo usa, pero sí /mi-cita, solicitudes.ts y la página de confirmación.
+ */
 export const FOLIO_RE = /^VER-[A-Z0-9]{6}$/;
 
 /**
- * Busca la cita por teléfono Y folio en UNA sola consulta.
+ * Busca el alta por teléfono Y RFC en UNA sola consulta, solo si está activa.
  *
- * Que los dos predicados vayan juntos es deliberado: así el coste y el
- * resultado son idénticos para "folio inexistente" y para "folio correcto con
- * teléfono equivocado". Si se comprobaran por separado, la diferencia de
- * respuesta permitiría enumerar folios válidos.
- *
- * Solo se entra con la cita ya pagada: antes del pago no hay expediente.
+ * Que los dos predicados vayan juntos es deliberado: el coste y el resultado
+ * son idénticos para "teléfono sin alta" y para "teléfono correcto con RFC
+ * equivocado", así que la respuesta no sirve para averiguar quién es cliente.
  */
-export const buscarCitaPortal = async (telefono: string, folio: string): Promise<CitaPortal | null> => {
-  const norm = normalizarTelefono(telefono ?? "");
-  const f = (folio ?? "").trim().toUpperCase();
+export const buscarAccesoPortal = async (telefono: string, rfc: string): Promise<AccesoPortal | null> => {
+  const tel = normalizarTelefono(telefono ?? "");
+  const r = rfcValido(rfc ?? "");
   // Si la forma no cuadra se devuelve lo mismo que si no existiera, sin consultar.
-  if (!norm || !FOLIO_RE.test(f)) return null;
+  if (!tel || !r) return null;
 
-  const sql = db();
-  const [fila] = await sql<CitaPortal[]>`
-    select id, folio, nombre, telefono, situacion, producto_id, slot_start, status, enlace_sesion
-      from ${t("appointments")}
-     where upper(folio) = ${f}
-       and right(regexp_replace(telefono, '[^0-9]', '', 'g'), 10) = ${norm}
-       and status = 'pagada'
+  const [fila] = await db()<AccesoPortal[]>`
+    update ${t("portal_accesos")}
+       set ultimo_acceso_at = now()
+     where telefono_normalizado = ${tel} and rfc = ${r} and activo
+     returning id, telefono_normalizado, rfc, nombre, activo`;
+  return fila ?? null;
+};
+
+/** ¿Sigue activa el alta de esta sesión? Una revocación corta el acceso al momento. */
+const accesoVigente = async (s: SesionPortal): Promise<AccesoPortal | null> => {
+  const [fila] = await db()<AccesoPortal[]>`
+    select id, telefono_normalizado, rfc, nombre, activo
+      from ${t("portal_accesos")}
+     where id = ${s.acc}::uuid and telefono_normalizado = ${s.tel} and activo
      limit 1`;
   return fila ?? null;
 };
 
-/** Recupera la cita de una sesión ya abierta, para pintar el expediente. */
-export const citaDeSesion = async (aid: string, tel: string): Promise<CitaPortal | null> => {
-  const sql = db();
-  const [fila] = await sql<CitaPortal[]>`
+/**
+ * La sesión del portal, solo si la firma es buena Y el alta sigue activa.
+ * Es lo que deben usar las páginas y las rutas del portal.
+ */
+export const sesionPortalVigente = async (): Promise<(SesionPortal & { acceso: AccesoPortal }) | null> => {
+  const s = await getSesionPortal();
+  if (!s) return null;
+  const acceso = await accesoVigente(s).catch((err) => {
+    console.error("[portal] No se pudo comprobar el acceso", err);
+    return null;
+  });
+  return acceso ? { ...s, acceso } : null;
+};
+
+/**
+ * La cita confirmada más reciente de ese teléfono, si la hay: da la fecha de
+ * la sesión y la situación que elige el checklist. Un cliente con acceso puede
+ * no tener ninguna cita (el despacho lo dio de alta directamente).
+ */
+export const citaReciente = async (tel: string): Promise<CitaPortal | null> => {
+  const [fila] = await db()<CitaPortal[]>`
     select id, folio, nombre, telefono, situacion, producto_id, slot_start, status, enlace_sesion
       from ${t("appointments")}
-     where id = ${aid}::uuid
-       and right(regexp_replace(telefono, '[^0-9]', '', 'g'), 10) = ${tel}
+     where right(regexp_replace(telefono, '[^0-9]', '', 'g'), 10) = ${tel}
+       and status = 'pagada'
+     order by (slot_start >= now()) desc, abs(extract(epoch from (slot_start - now()))) asc
      limit 1`;
   return fila ?? null;
 };

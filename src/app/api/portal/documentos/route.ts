@@ -21,7 +21,7 @@ import {
   TOPE_POR_ENVIO,
   type ErrorCarga,
 } from "@/lib/documentos";
-import { getSesionPortal } from "@/lib/portal-auth";
+import { citaReciente, sesionPortalVigente } from "@/lib/portal";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -45,9 +45,10 @@ const volver = (req: NextRequest, params: string) =>
 const conError = (req: NextRequest, e: ErrorCarga) => volver(req, `error=${e}`);
 
 export async function POST(req: NextRequest) {
-  const sesion = await getSesionPortal();
-  if (!sesion) return NextResponse.redirect(new URL("/portal", req.nextUrl.origin), { status: 303 });
   if (!dbReady) return conError(req, "generico");
+  // Firma válida Y alta activa: un acceso revocado ya no sube nada.
+  const sesion = await sesionPortalVigente();
+  if (!sesion) return NextResponse.redirect(new URL("/portal", req.nextUrl.origin), { status: 303 });
 
   if (rateLimited(sesion.tel)) return conError(req, "generico");
 
@@ -92,11 +93,14 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    // El documento es de la persona (teléfono); la cita solo es contexto, y un
+    // cliente dado de alta directamente puede no tener ninguna.
+    const cita = await citaReciente(sesion.tel).catch(() => null);
     for (const a of listos) {
       await guardarDocumento({
         telefonoNormalizado: sesion.tel,
-        appointmentId: sesion.aid,
-        folio: sesion.folio,
+        appointmentId: cita?.id ?? null,
+        folio: cita?.folio ?? null,
         nombre: a.nombre,
         extension: a.ext!,
         contenido: a.bytes,

@@ -59,7 +59,7 @@ export const legalDocs: LegalDoc[] = [
         paragraphs: [
           "Recabamos únicamente los datos que tú nos proporcionas y los que genera tu navegación. No compramos bases de datos ni obtenemos tus datos de terceros.",
           "Cuando agendas una asesoría o nos escribes por el formulario de contacto tratamos: nombre, correo electrónico, teléfono, entidad federativa, municipio, el tipo de asunto, la descripción del caso que decidas escribir, la situación en la que te encuentras, el horario elegido y, en su caso, una fecha relevante de tu asunto.",
-          "Si contratas, tratamos además el folio de tu cita, el importe, el identificador del pago y las notas de avance de tu expediente. Si tu servicio incluye revisión documental, tratamos los archivos que cargues en el portal del cliente.",
+          "Si contratas, tratamos además el folio de tu cita, el importe, el identificador del pago y las notas de avance de tu expediente. Si te damos acceso al portal del cliente, tratamos además tu RFC, que usas junto con tu teléfono para entrar, y los archivos que cargues ahí.",
           "De tu navegación registramos un identificador de sesión temporal, la página visitada, el dominio desde el que llegaste, el tipo de dispositivo, los parámetros de campaña (UTM) y el tiempo de permanencia. Ese registro no incluye tu dirección IP y no permite identificarte.",
         ],
         list: [
@@ -172,7 +172,7 @@ export const legalDocs: LegalDoc[] = [
       {
         heading: "Los documentos que cargas en el portal del cliente",
         paragraphs: [
-          "Si contrataste un servicio con revisión documental, el portal te permite cargar los archivos de tu asunto. Entras con tu número de teléfono y el folio de tu cita; sin ambos datos no es posible acceder.",
+          "Si tu asunto requiere documentación, te damos acceso al portal del cliente para que cargues los archivos. Entras con tu número de teléfono y tu RFC, una vez que el despacho activa tu acceso; sin ambos datos no es posible entrar.",
           "Finalidad: analizar tu documentación para prestarte el servicio contratado y preparar tu sesión. Nada más. Esos archivos no se usan para publicidad, no se comparten con terceros ajenos a tu asunto y no alimentan ningún sistema de decisiones automatizadas.",
           "Acceso: únicamente tú, a través del portal, y las personas del despacho que intervienen en tu asunto, a través del panel interno protegido con contraseña. La base de datos no es accesible públicamente.",
           "La carga viaja por una conexión cifrada (HTTPS) entre tu navegador y nuestro sitio. Los archivos se guardan en nuestra base de datos, cuyo acceso está restringido al personal autorizado.",
@@ -307,7 +307,7 @@ export const legalDocs: LegalDoc[] = [
       {
         heading: "Uso correcto del sitio y del portal del cliente",
         paragraphs: [
-          "Te comprometes a proporcionar información veraz y a no suplantar a otra persona. El acceso al portal del cliente es personal: tu teléfono y tu folio son las llaves de tu expediente y no debes compartirlos.",
+          "Te comprometes a proporcionar información veraz y a no suplantar a otra persona. El acceso al portal del cliente es personal: tu teléfono y tu RFC son las llaves de tu expediente y no debes compartirlos.",
           "No está permitido intentar acceder a áreas restringidas, interferir con el funcionamiento del sitio, extraer datos de forma automatizada ni cargar archivos que contengan código malicioso.",
           "Podemos suspender el acceso al sitio o al portal, y cancelar una cita, cuando detectemos un uso contrario a estos términos. Si cancelamos por esa causa sin haber prestado el servicio, te devolvemos el importe.",
         ],

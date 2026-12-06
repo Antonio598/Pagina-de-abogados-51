@@ -1,3 +1,4 @@
+import { COBRO_EN_LINEA } from "@content/productos";
 import { NextResponse, type NextRequest } from "next/server";
 import { PANEL_COOKIE } from "@/lib/panel-auth-shared";
 import { PORTAL_COOKIE } from "@/lib/portal-auth-shared";
@@ -38,7 +39,8 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  if (pathname === "/consulta" || pathname.startsWith("/consulta/")) {
+  // Con el cobro archivado no hay promoción que medir: no se pone la cookie.
+  if (COBRO_EN_LINEA && (pathname === "/consulta" || pathname.startsWith("/consulta/"))) {
     const existente = await readPromo(request.cookies.get(PROMO_COOKIE)?.value);
     if (existente !== null) return NextResponse.next();
 

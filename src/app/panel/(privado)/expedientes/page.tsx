@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-// Expedientes: uno por cita pagada, creado solo por un trigger de la base.
+// Expedientes: uno por cita confirmada (gratuita o pagada), creado solo por un trigger de la base.
 // El abogado registra aquí el avance, y el avance es una bitácora: se añade,
 // nunca se sobreescribe.
 
@@ -86,7 +86,7 @@ export default async function ExpedientesPage({ searchParams }: PageProps<"/pane
           <p className="eyebrow">Asuntos</p>
           <h1 className="font-display type-h2 mt-1 text-azul">Expedientes</h1>
           <p className="mt-2 text-sm text-carbon/75">
-            Se crea uno solo por cada cita pagada. {totalAbiertos} {totalAbiertos === 1 ? "abierto" : "abiertos"} ·{" "}
+            Se crea uno solo por cada cita confirmada. {totalAbiertos} {totalAbiertos === 1 ? "abierto" : "abiertos"} ·{" "}
             {filas.length} en esta vista.
           </p>
         </div>
@@ -157,7 +157,8 @@ export default async function ExpedientesPage({ searchParams }: PageProps<"/pane
                 </div>
 
                 <p className="mt-2 text-sm text-carbon/75">
-                  Sesión: {formatDateTimeLong(f.slot_start)} · {formatMoney(f.precio_centavos, f.moneda)}
+                  Sesión: {formatDateTimeLong(f.slot_start)} ·{" "}
+                  {f.precio_centavos === 0 ? "llamada gratuita" : formatMoney(f.precio_centavos, f.moneda)}
                 </p>
 
                 <div className="mt-3 flex flex-wrap items-center gap-x-4 text-sm">

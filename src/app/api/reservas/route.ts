@@ -1,4 +1,12 @@
-// Reserva de horario + creación del cobro en Stripe.
+// Reserva de horario.
+//
+// DOS RAMAS, según content/productos.ts → COBRO_EN_LINEA:
+//
+// · GRATUITA (vigente): la primera llamada no cuesta. Se valida, se confirma
+//   la cita al momento en Postgres (reservar_llamada), se mandan los correos y
+//   se devuelve el enlace firmado de la página de confirmación.
+//
+// · CON COBRO (archivada): lo que sigue, intacto.
 //
 // Flujo: validar → comprobar que el horario sigue ofertable PARA ESE SERVICIO →
 // reservar de forma atómica en Postgres (retención de 20 min) → crear la
@@ -9,15 +17,18 @@
 // El precio lo decide el servidor a partir del id de servicio y del catálogo de
 // content/productos.ts. Cualquier importe que mande el navegador se ignora.
 
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import { HOLD_MINUTES, isSlotOffered, nuevoFolio } from "@/lib/booking";
+import { asuntoCorreoCliente, asuntoCorreoInterno, correoCliente, correoInterno } from "@/lib/correos-cita";
+import { firmarFolio } from "@/lib/firma-cita";
+import { sendMail } from "@/lib/mailer";
 import { db, dbReady, fn, t, type Appointment } from "@/lib/db";
 import { cobroDisponible, precioDe } from "@/lib/pricing";
 import { promoAplicaA } from "@/lib/promo-server";
 import { stripe, stripeReady } from "@/lib/stripe";
 import { siteUrlDesde } from "@/lib/site-url";
 import { reservaSchema } from "@/lib/validation";
-import { creditoVigenciaDias } from "@content/productos";
+import { COBRO_EN_LINEA, creditoVigenciaDias, llamadaGratuita } from "@content/productos";
 import { site } from "@content/site";
 
 /** Todas las asesorías son por videollamada: no se acepta otra modalidad del cliente. */
@@ -42,12 +53,129 @@ const rateLimited = (ip: string) => {
 // La dirección de regreso se deduce de la petición si falta la variable: antes
 // caía en localhost y Stripe mandaba al comprador ahí después de pagar.
 
+const errorDeCampos = (issues: readonly { path: readonly PropertyKey[]; message: string }[]) => {
+  const fields: Record<string, string> = {};
+  for (const issue of issues) {
+    const key = String(issue.path[0] ?? "form");
+    fields[key] ??= issue.message;
+  }
+  return NextResponse.json({ ok: false, error: "Revisa los campos marcados.", fields }, { status: 422 });
+};
+
+/**
+ * Llamada de acercamiento gratuita: queda confirmada al momento.
+ *
+ * La trampa antispam VUELVE aquí, y con razón: reservar ya no cuesta, así que
+ * un bot sí puede llenar la agenda. El campo se llama `ref_interna` porque el
+ * nombre anterior ("empresa_web") lo rellenaba solo el autocompletado de
+ * Chrome y se tragaba reservas reales. Si salta, se responde como si todo
+ * hubiera ido bien, sin datos, y queda registrado.
+ */
+async function reservarGratis(req: NextRequest, siteUrl: string) {
+  if (!dbReady) {
+    console.error("[reservas] Falta DATABASE_URL.");
+    return NextResponse.json(
+      { ok: false, error: "La agenda en línea no está disponible en este momento. Escríbenos por los canales de contacto." },
+      { status: 503 },
+    );
+  }
+
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ ok: false, error: "Solicitud inválida." }, { status: 400 });
+  }
+
+  if ((body as { ref_interna?: string })?.ref_interna) {
+    console.warn("[reservas] Descartada por la trampa antispam.");
+    return NextResponse.json({ ok: true, confirmacion: "/consulta/confirmacion" });
+  }
+
+  // El servicio lo fija el servidor: hoy solo existe la llamada gratuita, sea
+  // cual sea el id que mande el navegador.
+  const parsed = reservaSchema.safeParse({ ...(body as object), producto: llamadaGratuita.id });
+  if (!parsed.success) return errorDeCampos(parsed.error.issues);
+  const data = parsed.data;
+  const producto = llamadaGratuita;
+
+  if (!(await isSlotOffered(data.slot, producto.leadMinutos))) {
+    return NextResponse.json(
+      { ok: false, error: "Ese horario ya no está disponible. Elige otro, por favor.", campo: "slot" },
+      { status: 409 },
+    );
+  }
+
+  const slotStart = new Date(data.slot);
+  const slotEnd = new Date(slotStart.getTime() + producto.duracionMinutos * 60_000);
+  const sql = db();
+  let cita: Appointment;
+  try {
+    const [fila] = await sql<Appointment[]>`
+      select * from ${sql.unsafe(fn("reservar_llamada"))}(
+        ${nuevoFolio()}, ${data.origen}, ${slotStart}, ${slotEnd},
+        ${data.nombre}, ${data.correo}, ${data.telefono}, ${data.asunto}, ${MODALIDAD},
+        ${data.entidad || null}, ${data.municipio || null}, ${data.descripcion || null}, ${data.urgente || null},
+        ${process.env.PRIVACY_NOTICE_VERSION ?? "pendiente"}, ${sql.json(data.utm ?? {})},
+        ${producto.id}, ${data.situacion || null}
+      )`;
+    if (!fila?.id) {
+      return NextResponse.json(
+        { ok: false, error: "Ese horario acaba de ocuparse. Elige otro, por favor.", campo: "slot" },
+        { status: 409 },
+      );
+    }
+    cita = fila;
+  } catch (err) {
+    if (err instanceof Error && err.message.includes("telefono_con_cita")) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error:
+            "Ya tienes una llamada agendada con este teléfono. Si necesitas moverla, usa el enlace de tu correo de confirmación.",
+          campo: "telefono",
+        },
+        { status: 409 },
+      );
+    }
+    console.error("[reservas] Error al agendar la llamada", err);
+    return NextResponse.json({ ok: false, error: "No pudimos agendar tu llamada. Inténtalo de nuevo." }, { status: 500 });
+  }
+
+  // Los correos salen después de responder: la persona no espera a Resend.
+  after(async () => {
+    await Promise.all([
+      sendMail({
+        to: cita.correo,
+        subject: asuntoCorreoCliente(cita),
+        html: correoCliente(cita, siteUrl),
+        idempotencyKey: `cita-cliente-${cita.folio}`,
+      }),
+      sendMail({
+        subject: asuntoCorreoInterno(cita),
+        html: correoInterno(cita, siteUrl),
+        replyTo: cita.correo,
+        idempotencyKey: `cita-interno-${cita.folio}`,
+      }),
+    ]);
+  });
+
+  const firma = firmarFolio(cita.folio);
+  return NextResponse.json({
+    ok: true,
+    folio: cita.folio,
+    confirmacion: `/consulta/confirmacion?folio=${encodeURIComponent(cita.folio)}${firma ? `&k=${firma}` : ""}`,
+  });
+}
+
 export async function POST(req: NextRequest) {
   const siteUrl = () => siteUrlDesde(req.headers);
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "0.0.0.0";
   if (rateLimited(ip)) {
     return NextResponse.json({ ok: false, error: "Demasiadas solicitudes. Inténtalo más tarde." }, { status: 429 });
   }
+
+  if (!COBRO_EN_LINEA) return reservarGratis(req, siteUrl());
 
   if (!dbReady || !stripeReady() || !cobroDisponible()) {
     console.error("[reservas] Falta configuración: base de datos o Stripe.");

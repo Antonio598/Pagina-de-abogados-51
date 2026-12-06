@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AlertCircle, ArrowLeft, Info } from "lucide-react";
 import { landing } from "@content/landing";
-import { productoODefecto, situaciones } from "@content/productos";
+import { COBRO_EN_LINEA, llamadaGratuita, productoODefecto, situaciones } from "@content/productos";
 import { cobroDisponible } from "@/lib/pricing";
 import { productosVista } from "@/lib/productos-vista";
 import { getPromo } from "@/lib/promo-server";
@@ -11,7 +11,7 @@ import { BookingForm } from "@/components/forms/BookingForm";
 import { AgenteIaLink } from "@/components/landing/AgenteIaLink";
 
 export const metadata: Metadata = {
-  title: "Agenda tu asesoría · VERITUM",
+  title: "Agenda tu llamada gratuita · VERITUM",
   robots: { index: false, follow: false },
 };
 
@@ -25,7 +25,7 @@ export default async function AgendarPage({ searchParams }: PageProps<"/consulta
   const situacionParam = typeof sp.situacion === "string" ? sp.situacion : undefined;
   const situacion = situaciones.find((s) => s.id === situacionParam);
   const productoParam = typeof sp.producto === "string" ? sp.producto : undefined;
-  const producto = productoODefecto(productoParam ?? situacion?.productoSugerido);
+  const producto = COBRO_EN_LINEA ? productoODefecto(productoParam ?? situacion?.productoSugerido) : llamadaGratuita;
   // El precio de oferta se resuelve en el servidor: el formulario solo lo pinta.
   const promo = await getPromo();
   const productos = productosVista(promo.active);

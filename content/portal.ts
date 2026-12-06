@@ -1,8 +1,8 @@
 // ============================================================================
 // Portal del cliente (/portal) — PENDIENTE DE APROBACIÓN DE VERITUM.
 //
-// El cliente entra con su teléfono y el folio que recibió al pagar, y carga la
-// documentación de su asunto. El checklist cambia según su situación.
+// El cliente entra con su teléfono y su RFC, después de que el despacho le da
+// de alta en el panel (/panel/accesos), y carga la documentación de su asunto. El checklist cambia según su situación.
 //
 // Ningún texto de aquí pide documentos que no se vayan a usar, ni promete un
 // resultado por entregarlos.
@@ -14,20 +14,20 @@ export const portal = {
   acceso: {
     eyebrow: "Portal del cliente",
     title: "Entra a tu expediente",
-    text: "Con tu teléfono y el folio que recibiste al confirmar tu pago puedes cargar la documentación de tu asunto y revisar lo que ya nos enviaste.",
+    text: "Con tu teléfono y tu RFC puedes cargar la documentación de tu asunto y revisar lo que ya nos enviaste. El acceso lo activamos nosotros cuando tu asunto lo requiere.",
     telefonoLabel: "Teléfono",
-    telefonoHint: "El mismo que registraste al agendar.",
-    folioLabel: "Folio",
-    folioHint: "Lo recibiste al pagar, con el formato VER-XXXXXX.",
+    telefonoHint: "El mismo que nos diste.",
+    rfcLabel: "RFC",
+    rfcHint: "El de la persona o empresa que nos diste: 12 caracteres si es empresa, 13 si es persona física.",
     cta: "Entrar",
-    // Un solo mensaje para todos los fallos: no revela si el folio existe.
+    // Un solo mensaje para todos los fallos: no revela si ese teléfono tiene acceso.
     error:
-      "No encontramos un expediente con esos datos. Revisa tu folio (lo recibiste al pagar, con el formato VER-XXXXXX) y el teléfono tal como lo registraste.",
+      "No encontramos un acceso con esos datos. Revisa tu teléfono y tu RFC. Si aún no te hemos dado acceso, escríbenos y lo activamos.",
     bloqueado:
       "Demasiados intentos. Por seguridad, espera unos minutos antes de volver a intentarlo.",
     noConfigurado:
       "El portal no está disponible en este momento. Escríbenos por los canales de contacto y te ayudamos.",
-    ayuda: "¿No encuentras tu folio? Está en el correo de confirmación de tu cita.",
+    ayuda: "¿Todavía no tienes acceso? Lo activa el despacho cuando tu asunto necesita documentación. Escríbenos y te lo damos.",
   },
 
   expediente: {
@@ -156,11 +156,11 @@ export const miCita = {
     title: "Cancelar o mover tu cita",
     text: "Con tu teléfono y el folio que recibiste al confirmar tu pago puedes pedir que cancelemos tu cita o que la movamos a otro horario.",
     telefonoLabel: "Teléfono",
-    telefonoHint: "El mismo que registraste al agendar.",
+    telefonoHint: "El mismo que nos diste.",
     folioLabel: "Folio",
     folioHint: "Lo recibiste al pagar, con el formato VER-XXXXXX.",
     cta: "Ver mi cita",
-    // Un solo mensaje para todos los fallos: no revela si el folio existe.
+    // Un solo mensaje para todos los fallos: no revela si ese teléfono tiene acceso.
     error:
       "No encontramos una cita con esos datos. Revisa tu folio (lo recibiste al pagar, con el formato VER-XXXXXX) y el teléfono tal como lo registraste.",
     bloqueado: "Demasiados intentos. Por seguridad, espera unos minutos antes de volver a intentarlo.",

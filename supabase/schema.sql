@@ -923,6 +923,141 @@ exception
 end;
 $$;
 
+-- ===========================================================================
+-- Llamada de acercamiento gratuita
+--
+-- Desde diciembre de 2026 la primera llamada es gratuita y el cobro en línea
+-- queda archivado (content/productos.ts → COBRO_EN_LINEA). La llamada se
+-- inserta directamente como 'pagada', que en este modelo significa
+-- "confirmada": así el expediente automático, el panel, /mi-cita, los
+-- recordatorios y los horarios ocupados funcionan sin tocar nada más.
+--
+-- Diferencias con reservar_slot (que se conserva para el cobro archivado):
+--   · sin retención: la cita queda confirmada al momento
+--   · precio 0 y sin crédito de representación (no hay importe que descontar)
+--   · ANTIABUSO: si ese teléfono ya tiene una llamada futura confirmada, no se
+--     agenda otra. Reservar gratis invita a llenar la agenda con citas falsas.
+--     Se distingue del choque de horario con una excepción propia
+--     ('telefono_con_cita') para que el formulario diga lo correcto.
+-- ===========================================================================
+alter table veritum.appointments drop constraint if exists appointments_producto_chk;
+alter table veritum.appointments add constraint appointments_producto_chk
+  check (producto_id is null or producto_id in ('asesoria', 'revision-prioritaria', 'acercamiento'));
+
+create or replace function veritum.reservar_llamada(
+  p_folio text,
+  p_origen veritum.appointment_origin,
+  p_slot_start timestamptz,
+  p_slot_end timestamptz,
+  p_nombre text,
+  p_correo text,
+  p_telefono text,
+  p_area text,
+  p_modalidad text,
+  p_entidad text,
+  p_municipio text,
+  p_descripcion text,
+  p_fecha_proxima date,
+  p_aviso_version text,
+  p_utm jsonb,
+  p_producto_id text,
+  p_situacion text
+) returns veritum.appointments
+language plpgsql
+security definer
+set search_path = veritum, public
+as $$
+declare
+  v_row veritum.appointments;
+  v_tel text := right(regexp_replace(p_telefono, '[^0-9]', '', 'g'), 10);
+begin
+  update veritum.appointments
+     set status = 'expirada', updated_at = now()
+   where status = 'pendiente_pago'
+     and hold_expires_at is not null
+     and hold_expires_at < now();
+
+  if exists (
+    select 1 from veritum.appointments
+     where status = 'pagada'
+       and slot_start > now()
+       and right(regexp_replace(telefono, '[^0-9]', '', 'g'), 10) = v_tel
+  ) then
+    raise exception 'telefono_con_cita';
+  end if;
+
+  if exists (
+    select 1 from veritum.appointments
+     where status in ('pagada', 'pendiente_pago')
+       and slot_start < p_slot_end
+       and slot_end > p_slot_start
+  ) then
+    return null;
+  end if;
+
+  if exists (
+    select 1 from veritum.availability_blocks
+     where inicio < p_slot_end and fin > p_slot_start
+  ) then
+    return null;
+  end if;
+
+  insert into veritum.appointments (
+    folio, status, origen, slot_start, slot_end, hold_expires_at,
+    nombre, correo, telefono, area, modalidad, entidad, municipio,
+    descripcion, fecha_proxima, canal,
+    precio_centavos, moneda, promo_aplicada,
+    aviso_version, consentimiento_at, utm,
+    producto_id, situacion, credito_vence_at, paid_at
+  ) values (
+    p_folio, 'pagada', p_origen, p_slot_start, p_slot_end, null,
+    p_nombre, p_correo, p_telefono, p_area, p_modalidad, p_entidad, p_municipio,
+    p_descripcion, p_fecha_proxima, null,
+    0, 'MXN', false,
+    p_aviso_version, now(), coalesce(p_utm, '{}'::jsonb),
+    p_producto_id, p_situacion, null, now()
+  )
+  returning * into v_row;
+
+  return v_row;
+exception
+  when unique_violation then
+    return null;
+end;
+$$;
+
+-- ===========================================================================
+-- Accesos al portal del cliente
+--
+-- El portal ya no se abre con el folio de una cita pagada: una persona del
+-- despacho registra en el panel el teléfono y el RFC del cliente, y con esos
+-- dos datos el cliente entra a subir su documentación. Los documentos ya están
+-- ligados al teléfono (veritum.documentos), así que el cliente ve también lo
+-- que hubiera subido antes.
+--
+-- RFC: 12 caracteres persona moral, 13 persona física. Se guarda normalizado
+-- (mayúsculas, sin espacios ni guiones).
+-- ===========================================================================
+create table if not exists veritum.portal_accesos (
+  id uuid primary key default gen_random_uuid(),
+  telefono_normalizado text not null unique check (telefono_normalizado ~ '^[0-9]{10}$'),
+  rfc text not null check (rfc ~ '^[A-ZÑ&]{3,4}[0-9]{6}[A-Z0-9]{3}$'),
+  nombre text,
+  notas text,
+  activo boolean not null default true,
+  creado_por text not null,
+  ultimo_acceso_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists portal_accesos_rfc_idx on veritum.portal_accesos (rfc);
+
+drop trigger if exists portal_accesos_updated_at on veritum.portal_accesos;
+create trigger portal_accesos_updated_at
+  before update on veritum.portal_accesos
+  for each row execute function veritum.set_updated_at();
+
 -- ---------------------------------------------------------------------------
 -- Permisos: la API solo necesita entrar al esquema; RLS bloquea el resto.
 -- ---------------------------------------------------------------------------
@@ -932,6 +1067,7 @@ grant all on all sequences in schema veritum to service_role;
 grant execute on all functions in schema veritum to service_role;
 
 alter table veritum.appointments enable row level security;
+alter table veritum.portal_accesos enable row level security;
 alter table veritum.availability_rules enable row level security;
 alter table veritum.availability_blocks enable row level security;
 alter table veritum.page_events enable row level security;

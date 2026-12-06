@@ -18,7 +18,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertTriangle, CalendarDays, Check, Clock, FileUp, Info, Loader2, ShieldCheck, Video } from "lucide-react";
 import { asuntoOptions, contactForm as cf } from "@content/contact";
 import { site } from "@content/site";
-import { situaciones, type ProductoId } from "@content/productos";
+import { COBRO_EN_LINEA, situaciones, type ProductoId } from "@content/productos";
 import type { ProductoVista } from "@/lib/productos-vista";
 import { reservaSchema, type ReservaInput } from "@/lib/validation";
 import { track } from "@/lib/analytics";
@@ -177,6 +177,10 @@ export const BookingForm = ({
     queueMicrotask(() => document.getElementById("datos-reserva")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
 
+  // La trampa antispam se lee del DOM al enviar: un ref leído dentro de
+  // handleSubmit(onSubmit) cuenta como lectura durante el render.
+  const gratuita = !COBRO_EN_LINEA;
+
   const onSubmit = async (values: ReservaInput) => {
     setEnviando(true);
     setError(null);
@@ -186,11 +190,12 @@ export const BookingForm = ({
       const res = await fetch("/api/reservas", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...values, producto: productoId, origen, utm }),
+        body: JSON.stringify({ ...values, producto: productoId, origen, utm, ref_interna: (document.getElementById("ref_interna_reserva") as HTMLInputElement | null)?.value ?? "" }),
       });
-      const json = (await res.json()) as { ok: boolean; url?: string; error?: string; campo?: string };
-      if (!res.ok || !json.ok || !json.url) {
-        setError(json.error ?? "No pudimos iniciar el pago. Inténtalo de nuevo.");
+      const json = (await res.json()) as { ok: boolean; url?: string; confirmacion?: string; error?: string; campo?: string };
+      const destino = json.confirmacion ?? json.url;
+      if (!res.ok || !json.ok || !destino) {
+        setError(json.error ?? (gratuita ? "No pudimos agendar tu llamada. Inténtalo de nuevo." : "No pudimos iniciar el pago. Inténtalo de nuevo."));
         setEnviando(false);
         if (json.campo === "slot") {
           setSlot(null);
@@ -199,25 +204,33 @@ export const BookingForm = ({
         }
         return;
       }
-      track("pago_iniciado", { section: origen, result: "iniciado" });
-      window.location.assign(json.url);
+      if (!gratuita) track("pago_iniciado", { section: origen, result: "iniciado" });
+      window.location.assign(destino);
     } catch {
-      setError("No pudimos iniciar el pago. Revisa tu conexión e inténtalo de nuevo.");
+      setError("No pudimos completar la reserva. Revisa tu conexión e inténtalo de nuevo.");
       setEnviando(false);
     }
   };
 
   const diaSel = dias?.find((d) => d.date === diaActivo);
 
-  const numeroPaso = mostrarSelector ? { horario: 2, datos: 3 } : { horario: 1, datos: 2 };
+  // Con un solo servicio agendable (la llamada gratuita) no hay nada que elegir.
+  const conSelector = mostrarSelector && productos.length > 1;
+  const numeroPaso = conSelector ? { horario: 2, datos: 3 } : { horario: 1, datos: 2 };
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className={cn("relative space-y-8", className)}>
       {/* El id de servicio viaja en el formulario; el precio lo pone el servidor. */}
       <input type="hidden" {...register("producto")} />
 
-      {/* Paso 1 — servicio (solo en la landing) */}
-      {mostrarSelector && (
+      {/* Trampa antispam: invisible para personas; el nombre no se parece a ningún dato real. */}
+      <div className="absolute -left-[9999px] top-auto h-px w-px overflow-hidden" aria-hidden>
+        <label htmlFor="ref_interna_reserva">No completar este campo</label>
+        <input id="ref_interna_reserva" name="ref_interna" type="text" tabIndex={-1} autoComplete="off" />
+      </div>
+
+      {/* Paso 1 — servicio (solo en la landing y si hay más de uno) */}
+      {conSelector && (
         <fieldset aria-labelledby="paso-servicio">
           <legend id="paso-servicio" className="font-display type-h3 flex items-center gap-3 text-azul">
             <Circulo n={1} />
@@ -445,8 +458,7 @@ export const BookingForm = ({
             <p role="alert" className="flex gap-2 rounded-brand border border-dorado bg-marfil p-4 text-[0.92rem] text-carbon/90">
               <AlertTriangle className="mt-0.5 size-4 shrink-0 text-dorado-2" strokeWidth={1.75} aria-hidden />
               <span>
-                Esa fecha llega antes de que podamos atenderte con este servicio. No queremos cobrarte algo que no llegaría a
-                tiempo:{" "}
+                Esa fecha llega antes de los horarios que tenemos abiertos. Para que no se te pase:{" "}
                 <Link href="/contacto" className="link-text !underline">
                   escríbenos
                 </Link>{" "}
@@ -474,48 +486,72 @@ export const BookingForm = ({
             {...register("terminos")}
           />
 
-          {/* Pago */}
-          <div className="rounded-brand border border-gris bg-blanco p-5 shadow-card">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <p className="eyebrow">Total a pagar</p>
-                <p className="font-display mt-1 text-[1.9rem] leading-none text-azul">{producto.etiqueta}</p>
-                <p className="mt-1 text-sm text-carbon/75">
-                  {producto.nombre}
-                  {producto.promoActiva && (
-                    <>
-                      {" · "}
-                      <span className="line-through">{producto.etiquetaNormal}</span>{" "}
-                      <span className="font-medium text-dorado-2">{producto.etiquetaPromo}</span>
-                    </>
-                  )}
-                </p>
-              </div>
-            </div>
-
-            <p className="mt-4 flex gap-2 rounded-brand bg-marfil p-3 text-[0.88rem] text-carbon/85">
-              <Check className="mt-0.5 size-4 shrink-0 text-dorado-2" strokeWidth={2} aria-hidden />
-              <span>
-                Si contratas a VERITUM para llevar tu caso y el despacho acepta la representación, este importe se descuenta
-                de los honorarios, conforme a las condiciones de contratación.
-              </span>
-            </p>
-
-            {error && (
-              <p role="alert" className="mt-4 flex gap-2 rounded-brand border border-[#b23b3b]/40 bg-[#fbf2f2] p-3 text-sm text-[#6d2323]">
-                <AlertTriangle className="size-4 shrink-0" aria-hidden />
-                {error}
+          {gratuita ? (
+            <div className="rounded-brand border border-dorado bg-blanco p-5 shadow-card">
+              <p className="eyebrow">Tu llamada</p>
+              <p className="font-display mt-1 text-[1.6rem] leading-tight text-azul">Sin costo y sin compromiso</p>
+              <p className="mt-1 text-sm text-carbon/80">
+                {producto.nombre} · {producto.duracionMinutos} minutos por videollamada
               </p>
-            )}
 
-            <Button type="submit" size="lg" arrow disabled={enviando} className="mt-5 w-full">
-              {enviando ? "Abriendo el pago seguro…" : "Pagar y confirmar mi cita"}
-            </Button>
-            <p className="mt-3 flex items-center justify-center gap-2 text-center text-xs text-carbon/70">
-              <ShieldCheck className="size-4 text-dorado-2" aria-hidden />
-              Pago seguro con Stripe. Tu cita queda confirmada al registrarse el pago.
-            </p>
-          </div>
+              {error && (
+                <p role="alert" className="mt-4 flex gap-2 rounded-brand border border-[#b23b3b]/40 bg-[#fbf2f2] p-3 text-sm text-[#6d2323]">
+                  <AlertTriangle className="size-4 shrink-0" aria-hidden />
+                  {error}
+                </p>
+              )}
+
+              <Button type="submit" size="lg" arrow disabled={enviando} className="mt-5 w-full">
+                {enviando ? "Confirmando…" : "Confirmar mi llamada gratuita"}
+              </Button>
+              <p className="mt-3 flex items-center justify-center gap-2 text-center text-xs text-carbon/75">
+                <ShieldCheck className="size-4 text-dorado-2" aria-hidden />
+                Queda confirmada al momento y te llega el correo con los detalles.
+              </p>
+            </div>
+          ) : (
+            <div className="rounded-brand border border-gris bg-blanco p-5 shadow-card">
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <p className="eyebrow">Total a pagar</p>
+                  <p className="font-display mt-1 text-[1.9rem] leading-none text-azul">{producto.etiqueta}</p>
+                  <p className="mt-1 text-sm text-carbon/75">
+                    {producto.nombre}
+                    {producto.promoActiva && (
+                      <>
+                        {" · "}
+                        <span className="line-through">{producto.etiquetaNormal}</span>{" "}
+                        <span className="font-medium text-dorado-2">{producto.etiquetaPromo}</span>
+                      </>
+                    )}
+                  </p>
+                </div>
+              </div>
+
+              <p className="mt-4 flex gap-2 rounded-brand bg-marfil p-3 text-[0.88rem] text-carbon/85">
+                <Check className="mt-0.5 size-4 shrink-0 text-dorado-2" strokeWidth={2} aria-hidden />
+                <span>
+                  Si contratas a VERITUM para llevar tu caso y el despacho acepta la representación, este importe se descuenta
+                  de los honorarios, conforme a las condiciones de contratación.
+                </span>
+              </p>
+
+              {error && (
+                <p role="alert" className="mt-4 flex gap-2 rounded-brand border border-[#b23b3b]/40 bg-[#fbf2f2] p-3 text-sm text-[#6d2323]">
+                  <AlertTriangle className="size-4 shrink-0" aria-hidden />
+                  {error}
+                </p>
+              )}
+
+              <Button type="submit" size="lg" arrow disabled={enviando} className="mt-5 w-full">
+                {enviando ? "Abriendo el pago seguro…" : "Pagar y confirmar mi cita"}
+              </Button>
+              <p className="mt-3 flex items-center justify-center gap-2 text-center text-xs text-carbon/70">
+                <ShieldCheck className="size-4 text-dorado-2" aria-hidden />
+                Pago seguro con Stripe. Tu cita queda confirmada al registrarse el pago.
+              </p>
+            </div>
+          )}
         </section>
       )}
     </form>

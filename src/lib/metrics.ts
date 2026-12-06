@@ -78,8 +78,8 @@ export const getMetricas = async (dias: number): Promise<Metricas> => {
     embudo: [
       { label: "Visitas a la landing", valor: e.visitas },
       { label: "Abrieron el formulario", valor: e.formulario },
-      { label: "Iniciaron el pago", valor: e.iniciadas },
-      { label: "Pagaron", valor: e.pagadas },
+      { label: "Iniciaron la reserva", valor: e.iniciadas },
+      { label: "Agendaron", valor: e.pagadas },
     ],
     topPaths: paths.map((p) => [p.path, p.n] as [string, number]),
     topReferrers: referrers.map((r) => [r.referrer_host, r.n] as [string, number]),

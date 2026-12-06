@@ -1,5 +1,11 @@
 // ============================================================================
 // Servicios de la landing de defensa laboral (/consulta).
+//
+// DESDE DICIEMBRE DE 2026 LA PRIMERA LLAMADA ES GRATUITA Y EL COBRO EN LÍNEA
+// ESTÁ ARCHIVADO. Todo lo de pago (los dos servicios, la promoción de 5
+// minutos, el crédito de representación, Stripe) sigue en el código y vuelve
+// a funcionar con poner COBRO_EN_LINEA en true. Con false se ofrece solo la
+// llamada de acercamiento (`llamadaGratuita`).
 // TEXTOS PENDIENTES DE APROBACIÓN DE VERITUM.
 //
 // IMPORTES APROBADOS POR VERITUM (brief del cliente): $1,990 y $3,490 MXN.
@@ -19,10 +25,17 @@
 export const situacionValues = ["citatorio", "demanda", "terminacion"] as const;
 export type SituacionId = (typeof situacionValues)[number];
 
-export const productoValues = ["asesoria", "revision-prioritaria"] as const;
+export const productoValues = ["asesoria", "revision-prioritaria", "acercamiento"] as const;
 export type ProductoId = (typeof productoValues)[number];
 
 export const MONEDA = "MXN";
+
+/**
+ * Interruptor del cobro en línea. false: se agenda la llamada gratuita, sin
+ * Stripe, sin precios, sin promoción y sin crédito. true: vuelve el catálogo
+ * de pago tal como estaba.
+ */
+export const COBRO_EN_LINEA = false;
 
 export type Producto = {
   id: ProductoId;
@@ -92,6 +105,31 @@ export const productos: readonly Producto[] = [
   },
 ];
 
+/**
+ * La llamada de acercamiento inicial. No es una asesoría: sirve para conocer
+ * el caso, decir si es para el despacho y explicar el siguiente paso.
+ */
+export const llamadaGratuita: Producto = {
+  id: "acercamiento",
+  nombre: "Llamada de acercamiento inicial",
+  precioCentavos: 0,
+  duracionMinutos: 30,
+  leadMinutos: 120,
+  resumen:
+    "Una primera videollamada de 30 minutos, sin costo y sin compromiso, para conocer tu situación, decirte si podemos ayudarte y explicarte cuál sería el siguiente paso.",
+  incluye: [
+    "Videollamada de 30 minutos con un abogado laboral del lado del patrón.",
+    "Una primera lectura de tu situación y de lo urgente.",
+    "Te decimos con claridad si tu caso es para nosotros.",
+    "El siguiente paso explicado, con su alcance y sus honorarios si decides seguir.",
+  ],
+  requiereDocumentos: false,
+  stripePriceEnv: "",
+};
+
+/** Lo que hoy se puede agendar en línea. */
+export const catalogoActivo: readonly Producto[] = COBRO_EN_LINEA ? productos : [llamadaGratuita];
+
 // ---------------------------------------------------------------------------
 // Precio de lanzamiento por tiempo limitado
 //
@@ -116,11 +154,13 @@ export const promocion = {
   expirada: "La oferta terminó. El precio mostrado es el vigente.",
 } as const;
 
+// Busca en TODO el catálogo, activo o archivado: las citas antiguas pagadas
+// tienen que seguir mostrando el nombre de su servicio.
 export const productoPorId = (id: string | undefined | null): Producto | undefined =>
-  productos.find((p) => p.id === id);
+  [llamadaGratuita, ...productos].find((p) => p.id === id);
 
 /** Producto por omisión cuando no se indica ninguno. */
-export const productoPorDefecto = productos[0];
+export const productoPorDefecto = catalogoActivo[0];
 
 export const productoODefecto = (id: string | undefined | null): Producto =>
   productoPorId(id) ?? productoPorDefecto;

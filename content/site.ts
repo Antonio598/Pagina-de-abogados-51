@@ -35,7 +35,7 @@ export const mainNav: NavItem[] = [
   { label: "Contacto", href: "/contacto" },
 ];
 
-export const agendaCta = { label: "Agenda asesoría", href: "/agenda" } as const;
+export const agendaCta = { label: "Llamada gratuita", href: "/agenda" } as const;
 
 export const footerNav = [
   { label: "Inicio", href: "/" },

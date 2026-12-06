@@ -5,9 +5,13 @@ import { PORTAL_COOKIE } from "./portal-auth-shared";
 
 // Sesión del portal del cliente.
 //
-// El cliente entra con su teléfono y el folio que recibió al pagar. Son dos
-// datos que él tiene y un extraño no: el folio da 32^6 ≈ 1.07 mil millones de
-// combinaciones y además hay que acertar el teléfono del titular.
+// El cliente entra con su teléfono y su RFC, que el despacho registró antes en
+// el panel (/panel/accesos). Sin ese alta no hay acceso, aunque el cliente
+// tenga una cita.
+//
+// OJO: el RFC se puede deducir del nombre y la fecha de nacimiento, así que
+// teléfono + RFC protegen menos que un secreto aleatorio. Lo compensan el alta
+// manual, el bloqueo por IP, el freno global y la revocación desde el panel.
 //
 // El secreto es PROPIO y no se cae al del panel: un token del portal no debe
 // poder verificarse como token del panel ni al revés. Por eso también lleva
@@ -25,15 +29,14 @@ export const portalConfigurado = () => Boolean(secreto());
 const key = () => new TextEncoder().encode(secreto() ?? "");
 
 export type SesionPortal = {
-  /** Id de la cita con la que entró. */
-  aid: string;
   /** Teléfono normalizado: es lo que liga los documentos al cliente. */
   tel: string;
-  folio: string;
+  /** Id del alta en portal_accesos: si se revoca, la sesión deja de valer. */
+  acc: string;
 };
 
 export const crearSesionPortal = async (s: SesionPortal) => {
-  const token = await new SignJWT({ aid: s.aid, tel: s.tel, folio: s.folio })
+  const token = await new SignJWT({ tel: s.tel, acc: s.acc })
     .setProtectedHeader({ alg: "HS256" })
     .setAudience(AUD)
     .setIssuedAt()
@@ -62,10 +65,10 @@ export const getSesionPortal = async (): Promise<SesionPortal | null> => {
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, key(), { audience: AUD });
-    const { aid, tel, folio } = payload as Record<string, unknown>;
-    if (typeof aid !== "string" || typeof tel !== "string" || typeof folio !== "string") return null;
+    const { tel, acc } = payload as Record<string, unknown>;
+    if (typeof tel !== "string" || typeof acc !== "string") return null;
     if (!/^[0-9]{10}$/.test(tel)) return null;
-    return { aid, tel, folio };
+    return { tel, acc };
   } catch {
     return null;
   }

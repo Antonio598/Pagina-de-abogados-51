@@ -136,11 +136,11 @@ export const ConsentTags = () => {
         <div
           role="region"
           aria-label="Consentimiento de cookies"
-          className="anim-rise mb-safe fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-2xl rounded-brand border border-gris bg-blanco p-5 shadow-card-hover md:inset-x-6"
+          className="anim-rise mb-safe fixed inset-x-2 bottom-2 z-[60] mx-auto max-w-2xl rounded-brand border border-gris bg-blanco px-4 py-3 shadow-card-hover sm:inset-x-3 sm:bottom-3 sm:p-5 md:inset-x-6"
         >
-          <p className="text-[0.95rem] text-carbon">
-            Usamos cookies de analítica y, si lo autorizas, de publicidad, para entender cómo se usa el sitio. Puedes
-            cambiar tu decisión en{" "}
+          {/* Compacto en móvil: antes tapaba casi una cuarta parte de la primera pantalla. */}
+          <p className="text-[0.82rem] leading-snug text-carbon sm:text-[0.95rem]">
+            Usamos cookies de analítica y, si lo autorizas, de publicidad. Puedes cambiar tu decisión en{" "}
             <Link href="/politica-de-cookies" className="link-text !underline">
               Política de cookies
             </Link>
@@ -171,7 +171,7 @@ export const ConsentTags = () => {
               </label>
             </div>
           )}
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-2.5 flex flex-wrap gap-2 sm:mt-4">
             <Button size="sm" onClick={() => decidir({ analytics: true, ads: true })}>
               Aceptar
             </Button>

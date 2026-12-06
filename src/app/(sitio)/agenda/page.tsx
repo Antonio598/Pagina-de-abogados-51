@@ -9,7 +9,7 @@ import { Section } from "@/components/ui/Section";
 import { DrawLine, Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
 import { AgendaFlow } from "@/components/forms/AgendaFlow";
 import { cobroDisponible } from "@/lib/pricing";
-import { productoODefecto, productoPorId } from "@content/productos";
+import { COBRO_EN_LINEA, llamadaGratuita, productoODefecto, productoPorId } from "@content/productos";
 import { productosVista, vistaDe } from "@/lib/productos-vista";
 import { Check } from "lucide-react";
 
@@ -29,8 +29,9 @@ export default async function AgendaPage({ searchParams }: PageProps<"/agenda">)
   // El sitio público vende la asesoría y no muestra el selector: la revisión
   // prioritaria pertenece al embudo de defensa laboral, que es el trabajo de
   // /consulta. Se honra ?producto= por si se enlaza desde un correo.
-  const pedido = typeof sp.producto === "string" ? productoPorId(sp.producto) : undefined;
-  const producto = pedido ?? productoODefecto(null);
+  // Con el cobro archivado solo existe la llamada gratuita, venga lo que venga.
+  const pedido = COBRO_EN_LINEA && typeof sp.producto === "string" ? productoPorId(sp.producto) : undefined;
+  const producto = COBRO_EN_LINEA ? (pedido ?? productoODefecto(null)) : llamadaGratuita;
   const productos = pedido ? productosVista() : [vistaDe(producto)];
 
   return (

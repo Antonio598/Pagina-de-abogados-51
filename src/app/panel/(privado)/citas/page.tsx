@@ -11,6 +11,7 @@ import {
   MONEDA,
   productoODefecto,
   productoPorId,
+  llamadaGratuita,
   productos,
   situaciones,
   situacionValues,
@@ -162,9 +163,9 @@ export default async function CitasPage({ searchParams }: PageProps<"/panel/cita
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow">Agenda</p>
-          <h1 className="font-display type-h2 mt-1 text-azul">Citas pagadas</h1>
+          <h1 className="font-display type-h2 mt-1 text-azul">Citas confirmadas</h1>
           <p className="mt-2 text-sm text-carbon/75">
-            Solo aparecen las citas con el pago registrado.
+            Las llamadas gratuitas quedan confirmadas al agendarse. Las reservas que no se completaron no aparecen.
           </p>
         </div>
         <a
@@ -181,11 +182,11 @@ export default async function CitasPage({ searchParams }: PageProps<"/panel/cita
       <details className="mt-6 rounded-brand border border-gris bg-blanco p-5">
         <summary className="flex cursor-pointer items-center gap-2 text-[0.95rem] font-medium text-azul">
           <UserPlus className="size-4 text-dorado-2" strokeWidth={1.75} aria-hidden />
-          Registrar una cita pagada a mano
+          Registrar una cita a mano
         </summary>
         <p className="mt-3 text-sm text-carbon/75">
-          Queda como pagada, genera su folio y su expediente, y respeta los horarios ya ocupados. Úsalo para un pago por
-          transferencia o para probar el portal del cliente.
+          Queda confirmada, genera su folio y su expediente, y respeta los horarios ya ocupados. Úsalo para una cita
+          acordada por teléfono o WhatsApp, o para un pago por transferencia.
         </p>
         <form action={crearCitaManual} className="mt-4 grid gap-4 sm:grid-cols-2">
           <label className="flex flex-col gap-1.5 text-[0.9rem] font-medium text-azul">
@@ -206,8 +207,8 @@ export default async function CitasPage({ searchParams }: PageProps<"/panel/cita
           </label>
           <label className="flex flex-col gap-1.5 text-[0.9rem] font-medium text-azul">
             Servicio
-            <select name="producto" defaultValue="asesoria" className={campo}>
-              {productos.map((p) => (
+            <select name="producto" defaultValue={llamadaGratuita.id} className={campo}>
+              {[llamadaGratuita, ...productos].map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.nombre}
                 </option>
@@ -252,14 +253,15 @@ export default async function CitasPage({ searchParams }: PageProps<"/panel/cita
           </Link>
         ))}
         <span className="ml-auto text-sm text-carbon/75">
-          {citas.length} {citas.length === 1 ? "cita" : "citas"} · {formatMoney(ingresos)}
+          {citas.length} {citas.length === 1 ? "cita" : "citas"}
+          {ingresos > 0 && <> · {formatMoney(ingresos)}</>}
         </span>
       </div>
 
       {citas.length === 0 ? (
         <div className="mt-8 rounded-brand border border-gris bg-blanco p-10 text-center">
           <CalendarX2 className="mx-auto size-8 text-carbon/40" strokeWidth={1.5} aria-hidden />
-          <p className="mt-3 text-carbon/80">Aún no hay citas pagadas en este filtro.</p>
+          <p className="mt-3 text-carbon/80">Aún no hay citas confirmadas en este filtro.</p>
         </div>
       ) : (
         <div className="mt-6 overflow-hidden rounded-brand border border-gris bg-blanco">

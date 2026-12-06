@@ -47,6 +47,10 @@ type Props = {
    * 454 px y se estaba descargando la de 828.
    */
   anchoEscritorio?: string;
+  /** Clases de proporción del recuadro. Por omisión 4:3 en móvil y 16:10 desde sm. */
+  aspecto?: string;
+  /** Encuadre dentro del recuadro (object-position), p. ej. "object-left". */
+  encuadre?: string;
 };
 
 export const FotoDespacho = ({
@@ -55,13 +59,15 @@ export const FotoDespacho = ({
   className,
   priority,
   anchoEscritorio = "768px",
+  aspecto = "aspect-[4/3] sm:aspect-[16/10]",
+  encuadre = "object-center",
 }: Props) => {
   const f = fotos[foto];
   const leyenda = pie === undefined ? f.pie : pie;
 
   return (
     <figure className={cn("overflow-hidden rounded-brand border border-gris bg-blanco shadow-card", className)}>
-      <div className="relative aspect-[4/3] w-full sm:aspect-[16/10]">
+      <div className={cn("relative w-full", aspecto)}>
         <Image
           src={f.src}
           alt={f.alt}
@@ -72,7 +78,7 @@ export const FotoDespacho = ({
           // doceavos). Con un valor fijo de 640, la primera pedía una imagen
           // más pequeña que su caja y se veía blanda.
           sizes={`(min-width: 1024px) ${anchoEscritorio}, 100vw`}
-          className="object-cover object-center"
+          className={cn("object-cover", encuadre)}
         />
       </div>
       {leyenda && (

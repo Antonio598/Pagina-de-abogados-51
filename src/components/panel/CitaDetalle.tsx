@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Download, FileText, X } from "lucide-react";
+import { Download, FileText, KeyRound, X } from "lucide-react";
 import { formatDateOnly, formatDateTimeLong } from "@/lib/booking";
 import type { Appointment, Documento } from "@/lib/db";
 import { pesoLegible } from "@/lib/documentos";
@@ -21,7 +21,8 @@ const Fila = ({ label, children }: { label: string; children: React.ReactNode })
 
 /** Estado del crédito. Se deriva, no se almacena: así no puede contradecirse. */
 export const estadoCredito = (cita: Appointment) => {
-  if (cita.status !== "pagada") return null;
+  // Una llamada gratuita no generó importe: no hay crédito que descontar.
+  if (cita.status !== "pagada" || cita.precio_centavos === 0) return null;
   if (cita.credito_aplicado_at) return "aplicado" as const;
   if (cita.credito_vence_at && cita.credito_vence_at.getTime() < Date.now()) return "vencido" as const;
   return "vigente" as const;
@@ -74,10 +75,12 @@ export const CitaDetalle = ({
 
         <dl className="px-6">
           <Fila label="Cuándo">{formatDateTimeLong(cita.slot_start)}</Fila>
-          <Fila label="Estado">{cita.status === "pagada" ? "Pagada y confirmada" : cita.status}</Fila>
+          <Fila label="Estado">{cita.status === "pagada" ? "Confirmada" : cita.status}</Fila>
           <Fila label="Servicio">{producto?.nombre}</Fila>
           <Fila label="Situación">{situacionLabel(cita.situacion)}</Fila>
-          <Fila label="Importe">{formatMoney(cita.precio_centavos, cita.moneda)}</Fila>
+          <Fila label="Importe">
+            {cita.precio_centavos === 0 ? "Llamada gratuita" : formatMoney(cita.precio_centavos, cita.moneda)}
+          </Fila>
           <Fila label="Origen">{cita.origen === "landing" ? "Landing de campaña" : "Sitio web"}</Fila>
 
           <Fila label="Nombre">{cita.nombre}</Fila>
@@ -102,7 +105,7 @@ export const CitaDetalle = ({
           </Fila>
 
           <Fila label="Pago (Stripe)">{cita.stripe_payment_intent}</Fila>
-          <Fila label="Pagada el">{cita.paid_at ? formatDateTimeLong(cita.paid_at) : null}</Fila>
+          <Fila label={cita.precio_centavos === 0 ? "Confirmada el" : "Pagada el"}>{cita.paid_at ? formatDateTimeLong(cita.paid_at) : null}</Fila>
           <Fila label="Campaña">
             {Object.entries(cita.utm ?? {}).length > 0
               ? Object.entries(cita.utm)
@@ -203,6 +206,17 @@ export const CitaDetalle = ({
         )}
 
         {/* Documentos del portal ------------------------------------------ */}
+        {/* Acceso al portal: precarga teléfono y nombre en /panel/accesos. */}
+        <div className="mx-6 mt-4">
+          <Link
+            href={`/panel/accesos?tel=${encodeURIComponent(cita.telefono)}&nombre=${encodeURIComponent(cita.nombre)}`}
+            className="inline-flex min-h-10 items-center gap-2 rounded-brand border border-azul px-4 text-sm font-medium text-azul hover:bg-azul/5"
+          >
+            <KeyRound className="size-4" strokeWidth={1.75} aria-hidden />
+            Dar acceso al portal
+          </Link>
+        </div>
+
         <section className="mx-6 mb-10 mt-4">
           <p className="eyebrow flex items-center gap-2">
             <FileText className="size-4 text-dorado-2" strokeWidth={1.75} aria-hidden />

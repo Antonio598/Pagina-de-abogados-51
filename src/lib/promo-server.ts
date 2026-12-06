@@ -1,6 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { promocion } from "@content/productos";
+import { COBRO_EN_LINEA, promocion } from "@content/productos";
 import { PROMO_COOKIE, promoStateFrom, readPromo, type PromoState } from "./promo";
 
 // Lectura del estado de la promoción desde un componente de servidor.
@@ -9,7 +9,8 @@ import { PROMO_COOKIE, promoStateFrom, readPromo, type PromoState } from "./prom
 // id no se podría cobrar el importe promocional, así que tampoco se anuncia.
 // Falla cerrado a propósito.
 
-export const promoConfigurada = () => Boolean(process.env[promocion.stripePriceEnv]?.trim());
+// Con el cobro archivado no hay nada que rebajar: la promoción no existe.
+export const promoConfigurada = () => COBRO_EN_LINEA && Boolean(process.env[promocion.stripePriceEnv]?.trim());
 
 export const getPromo = async (): Promise<PromoState> => {
   const inicio = await readPromo((await cookies()).get(PROMO_COOKIE)?.value);

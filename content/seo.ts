@@ -38,7 +38,7 @@ export const seo: Record<string, PageSeo> = {
     description: "Prevenir también es una forma de proteger: revisión oportuna de acuerdos, documentos y obligaciones para personas y empresas.",
   },
   agenda: {
-    title: "Agenda asesoría │ VERITUM",
+    title: "Agenda tu llamada gratuita │ VERITUM",
     description: "Agenda tu asesoría legal en línea con VERITUM: elige horario, paga y recibe el enlace de la videollamada.",
   },
   privacidad: { title: "Aviso de privacidad │ VERITUM", description: "Aviso de privacidad de VERITUM." },

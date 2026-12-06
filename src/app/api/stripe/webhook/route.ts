@@ -9,143 +9,19 @@
 
 import { NextResponse, type NextRequest } from "next/server";
 import type Stripe from "stripe";
-import { formatDateOnly, formatDateTimeLong, SLOT_MINUTES } from "@/lib/booking";
+import { asuntoCorreoCliente, asuntoCorreoInterno, correoCliente, correoInterno } from "@/lib/correos-cita";
 import { db, dbReady, t, type Appointment } from "@/lib/db";
-import { filas, layout, sendMail } from "@/lib/mailer";
-import { formatMoney } from "@/lib/pricing";
+import { sendMail } from "@/lib/mailer";
 import { siteUrlDesde } from "@/lib/site-url";
 import { stripe, stripeReady } from "@/lib/stripe";
-import { process as proceso } from "@content/process";
-import { site } from "@content/site";
-import { creditoRepresentacion, productoPorId, situacionLabel } from "@content/productos";
-import { checklistDe } from "@content/portal";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const areaLabel: Record<string, string> = {
-  familiar: "Derecho familiar",
-  laboral: "Derecho laboral",
-  empresa: "Asesoría para empresas",
-  civil: "Derecho civil y contratos",
-  otro: "Otro",
-};
-
-// Los enlaces del correo (portal y /mi-cita) tienen que apuntar al dominio real.
-// Stripe llama al webhook por la dirección pública, así que su Host sirve de
-// respaldo cuando la variable de entorno no llegó al build.
-let siteUrl = () => "https://veritum.com.mx";
-
-const enlaceDe = (cita: Appointment) => cita.enlace_sesion ?? process.env.MEETING_URL?.trim() ?? null;
-
-const fecha = (d: Date | null) =>
-  d ? new Intl.DateTimeFormat("es-MX", { dateStyle: "long", timeZone: "America/Mexico_City" }).format(d) : null;
-
-const correoCliente = (cita: Appointment) => {
-  const producto = productoPorId(cita.producto_id);
-  const enlace = enlaceDe(cita);
-  const checklist = checklistDe(cita.situacion);
-  const portalUrl = `${siteUrl()}/portal?folio=${encodeURIComponent(cita.folio)}`;
-
-  // Si la cita trae situación, el checklist de su situación es más útil que la
-  // lista genérica de "qué preparar" del sitio.
-  const preparar = cita.situacion
-    ? { titulo: checklist.titulo, items: [...checklist.necesario] }
-    : { titulo: proceso.prepare.title, items: [...proceso.prepare.bullets] };
-
-  return layout(
-    "Tu asesoría está confirmada",
-    `
-    <p style="margin:0 0 16px">Hola ${cita.nombre.split(" ")[0]}: recibimos tu pago y tu sesión quedó reservada.</p>
-    <table style="border-collapse:collapse;width:100%;margin-bottom:20px">
-      ${filas({
-        Folio: cita.folio,
-        Servicio: producto?.nombre ?? areaLabel[cita.area] ?? cita.area,
-        Situación: situacionLabel(cita.situacion),
-        Fecha: formatDateTimeLong(cita.slot_start),
-        Duración: `hasta ${producto?.duracionMinutos ?? SLOT_MINUTES} minutos`,
-        Modalidad: cita.modalidad,
-        Importe: formatMoney(cita.precio_centavos, cita.moneda),
-      })}
-    </table>
-
-    <p style="margin:0 0 8px;color:#0D224C;font-weight:600">Tu videollamada</p>
-    <p style="margin:0 0 20px;color:#292A2D">${
-      enlace
-        ? `Entra a esta dirección a la hora de tu sesión:<br><a href="${enlace}" style="color:#0D224C">${enlace}</a>`
-        : "Te enviaremos el enlace de la videollamada por correo antes de tu sesión."
-    }</p>
-
-    ${producto?.requiereDocumentos ? `
-    <p style="margin:0 0 8px;color:#0D224C;font-weight:600">Sube tu documentación</p>
-    <p style="margin:0 0 12px;color:#292A2D">
-      Entra a <a href="${portalUrl}" style="color:#0D224C">${portalUrl}</a> con tu teléfono y el folio
-      <strong>${cita.folio}</strong>, y carga lo que tengas de tu asunto.
-      Necesitamos tu documentación antes de la sesión: revisaremos lo que cargues y te confirmaremos por escrito el
-      alcance delimitado de la revisión.
-    </p>
-    ` : ""}
-
-    <p style="margin:0 0 8px;color:#0D224C;font-weight:600">${preparar.titulo}</p>
-    <ul style="margin:0 0 20px;padding-left:18px;color:#292A2D">
-      ${preparar.items.map((b) => `<li style="margin-bottom:6px">${b}</li>`).join("")}
-    </ul>
-
-    <div style="border-left:3px solid #CA9E32;padding:12px 16px;background:#F7F4ED;margin-bottom:20px">
-      <p style="margin:0 0 6px;color:#0D224C;font-weight:600">${creditoRepresentacion.titulo}</p>
-      <p style="margin:0 0 8px;color:#292A2D">${creditoRepresentacion.texto}</p>
-      <p style="margin:0;color:#292A2D">
-        Importe a descontar: <strong>${formatMoney(cita.precio_centavos, cita.moneda)}</strong>${
-          fecha(cita.credito_vence_at) ? ` · vigente hasta el ${fecha(cita.credito_vence_at)}` : ""
-        }
-      </p>
-    </div>
-
-    <div style="border-top:1px solid #E5E1D8;padding-top:16px;margin-bottom:20px">
-      <p style="margin:0 0 6px;color:#0D224C;font-weight:600">Si necesitas cancelar o mover tu cita</p>
-      <p style="margin:0 0 6px;color:#292A2D">
-        Solicítalo aquí: <a href="${siteUrl()}/mi-cita?folio=${encodeURIComponent(cita.folio)}" style="color:#0D224C">${siteUrl()}/mi-cita</a>
-      </p>
-      <p style="margin:0;color:#292A2D">
-        Recibimos tu solicitud y te confirmamos por correo.
-        <strong>Tu horario no se libera hasta que la confirmemos.</strong>
-      </p>
-    </div>
-
-    <p style="margin:0 0 16px;color:#292A2D">${proceso.note.text}</p>
-    <p style="margin:0;color:#292A2D">${site.tagline}</p>`,
-  );
-};
-
-const correoInterno = (cita: Appointment) =>
-  layout(
-    `Cita pagada · ${cita.folio}`,
-    `<table style="border-collapse:collapse;width:100%">
-      ${filas({
-        Folio: cita.folio,
-        Origen: cita.origen,
-        Servicio: productoPorId(cita.producto_id)?.nombre,
-        Situación: situacionLabel(cita.situacion),
-        Fecha: formatDateTimeLong(cita.slot_start),
-        Área: areaLabel[cita.area] ?? cita.area,
-        Modalidad: cita.modalidad,
-        Nombre: cita.nombre,
-        Correo: cita.correo,
-        Teléfono: cita.telefono,
-        Entidad: cita.entidad,
-        Municipio: cita.municipio,
-        "Fecha próxima": cita.fecha_proxima ? formatDateOnly(cita.fecha_proxima) : null,
-        Descripción: cita.descripcion,
-        Importe: formatMoney(cita.precio_centavos, cita.moneda),
-        "Crédito vigente hasta": fecha(cita.credito_vence_at),
-        "Enlace de sesión": enlaceDe(cita) ?? "SIN DEFINIR",
-        "Pago (Stripe)": cita.stripe_payment_intent,
-        Panel: `${siteUrl()}/panel/citas?f=todas&cita=${cita.id}`,
-      })}
-    </table>`,
-  );
-
-const confirmar = async (session: Stripe.Checkout.Session) => {
+// Los correos viven en src/lib/correos-cita.ts: también los manda la reserva
+// gratuita. Los enlaces tienen que apuntar al dominio real, y Stripe llama al
+// webhook por la dirección pública, así que su Host sirve de respaldo.
+const confirmar = async (session: Stripe.Checkout.Session, siteUrl: string) => {
   const appointmentId = session.metadata?.appointment_id;
   if (!appointmentId) {
     console.error("[webhook] Sesión sin appointment_id", session.id);
@@ -172,13 +48,13 @@ const confirmar = async (session: Stripe.Checkout.Session) => {
     // el evento y se colara una carrera, el cliente no recibe dos confirmaciones.
     sendMail({
       to: cita.correo,
-      subject: `Tu asesoría está confirmada · ${cita.folio}`,
-      html: correoCliente(cita),
+      subject: asuntoCorreoCliente(cita),
+      html: correoCliente(cita, siteUrl),
       idempotencyKey: `cita-cliente-${cita.folio}`,
     }),
     sendMail({
-      subject: `[VERITUM] Cita pagada · ${cita.folio}`,
-      html: correoInterno(cita),
+      subject: asuntoCorreoInterno(cita),
+      html: correoInterno(cita, siteUrl),
       replyTo: cita.correo,
       idempotencyKey: `cita-interno-${cita.folio}`,
     }),
@@ -195,10 +71,7 @@ const liberar = async (session: Stripe.Checkout.Session) => {
 };
 
 export async function POST(req: NextRequest) {
-  // Los enlaces del correo salen de aquí. Stripe llama al webhook por la
-  // dirección pública, así que su Host sirve de respaldo cuando la variable de
-  // entorno no llegó al build.
-  siteUrl = () => siteUrlDesde(req.headers);
+  const siteUrl = siteUrlDesde(req.headers);
 
   if (!stripeReady() || !dbReady || !process.env.STRIPE_WEBHOOK_SECRET) {
     console.error("[webhook] Falta STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET o DATABASE_URL.");
@@ -233,11 +106,11 @@ export async function POST(req: NextRequest) {
     switch (event.type) {
       case "checkout.session.completed": {
         const session = event.data.object;
-        if (session.payment_status === "paid") await confirmar(session);
+        if (session.payment_status === "paid") await confirmar(session, siteUrl);
         break;
       }
       case "checkout.session.async_payment_succeeded":
-        await confirmar(event.data.object);
+        await confirmar(event.data.object, siteUrl);
         break;
       case "checkout.session.expired":
       case "checkout.session.async_payment_failed":

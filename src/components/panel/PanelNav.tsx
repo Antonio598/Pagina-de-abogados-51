@@ -9,6 +9,7 @@ import {
   CalendarX2,
   FolderKanban,
   FolderOpen,
+  KeyRound,
   LogOut,
   NotebookText,
   Webhook,
@@ -23,6 +24,7 @@ const links = [
   { href: "/panel/metricas", label: "Métricas", icon: BarChart3 },
   { href: "/panel/disponibilidad", label: "Horarios", icon: CalendarClock },
   { href: "/panel/archivos", label: "Archivos", icon: FolderOpen },
+  { href: "/panel/accesos", label: "Portal", icon: KeyRound },
   { href: "/panel/api", label: "API", icon: Webhook },
 ];
 

@@ -1,20 +1,17 @@
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { KeyRound } from "lucide-react";
-import { buscarCitaPortal } from "@/lib/portal";
+import { buscarAccesoPortal, sesionPortalVigente } from "@/lib/portal";
 import {
   crearSesionPortal,
-  getSesionPortal,
   portalBloqueado,
   portalConfigurado,
   portalFrenoGlobal,
   portalLimpiar,
   portalRegistrarFallo,
 } from "@/lib/portal-auth";
-import { normalizarTelefono } from "@/lib/seguimiento";
 import { dbReady } from "@/lib/db";
 import { portal } from "@content/portal";
-import { FOLIO_RE } from "@/lib/portal";
 
 export const dynamic = "force-dynamic";
 
@@ -25,8 +22,9 @@ const ipDe = async () => {
 
 /**
  * Acceso al portal. Un solo mensaje de error para todos los casos y un suelo de
- * tiempo, para que ni el texto ni la duración distingan "folio inexistente" de
- * "folio correcto con teléfono equivocado": así no se pueden enumerar folios.
+ * tiempo, para que ni el texto ni la duración distingan "teléfono sin alta" de
+ * "teléfono correcto con RFC equivocado": así no se puede averiguar quién es
+ * cliente del despacho.
  */
 async function entrar(formData: FormData) {
   "use server";
@@ -35,43 +33,36 @@ async function entrar(formData: FormData) {
   if (portalBloqueado(ip) || portalFrenoGlobal()) redirect("/portal?e=bloqueado");
 
   const telefono = String(formData.get("telefono") ?? "");
-  const folio = String(formData.get("folio") ?? "");
+  const rfc = String(formData.get("rfc") ?? "");
 
   const inicio = Date.now();
-  const cita = await buscarCitaPortal(telefono, folio).catch((err) => {
-    console.error("[portal/acceso] Error al buscar la cita", err);
+  const acceso = await buscarAccesoPortal(telefono, rfc).catch((err: unknown) => {
+    console.error("[portal/acceso] Error al buscar el acceso", err);
     return null;
   });
   // Suelo de 300 ms: la respuesta tarda lo mismo acierte o falle.
   const resto = 300 - (Date.now() - inicio);
   if (resto > 0) await new Promise((r) => setTimeout(r, resto));
 
-  if (!cita) {
+  if (!acceso) {
     portalRegistrarFallo(ip);
     console.error(`[portal/acceso] fallo ip=${ip}`);
     redirect("/portal?e=1");
   }
 
-  const tel = normalizarTelefono(cita.telefono);
-  if (!tel) redirect("/portal?e=1");
-
   portalLimpiar(ip);
-  await crearSesionPortal({ aid: cita.id, tel, folio: cita.folio });
+  await crearSesionPortal({ tel: acceso.telefono_normalizado, acc: acceso.id });
   redirect("/portal/expediente");
 }
 
 export default async function PortalAccesoPage({ searchParams }: PageProps<"/portal">) {
-  // Si ya hay sesión, no se pide de nuevo.
-  if (await getSesionPortal()) redirect("/portal/expediente");
+  // Si ya hay sesión VIGENTE, no se pide de nuevo. Mirar solo la firma no basta:
+  // con el acceso revocado, el expediente devolvería aquí y esto allá, en bucle.
+  if (dbReady && (await sesionPortalVigente())) redirect("/portal/expediente");
 
   const sp = await searchParams;
   const e = typeof sp.e === "string" ? sp.e : undefined;
   const a = portal.acceso;
-  // El folio llega precargado desde la confirmación del pago y desde el correo.
-  // No añade riesgo: es un dato que el visitante ya tiene, y sigue haciendo
-  // falta el teléfono del titular. El camino de acceso no cambia en nada.
-  const folioParam = typeof sp.folio === "string" ? sp.folio.trim().toUpperCase() : "";
-  const folioPrecargado = FOLIO_RE.test(folioParam) ? folioParam : "";
 
   const mensaje =
     e === "bloqueado" ? a.bloqueado : e === "config" ? a.noConfigurado : e ? a.error : undefined;
@@ -107,29 +98,28 @@ export default async function PortalAccesoPage({ searchParams }: PageProps<"/por
               autoComplete="tel"
               required
               maxLength={25}
-              autoFocus={Boolean(folioPrecargado)}
               className="w-full rounded-brand border border-gris bg-blanco px-4 py-3 text-base text-carbon transition-[border-color] focus:border-azul focus:outline-none focus-visible:outline-2 focus-visible:outline-dorado"
             />
             <p className="text-sm text-carbon/70">{a.telefonoHint}</p>
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="folio" className="text-[0.95rem] font-medium text-azul">
-              {a.folioLabel}
+            <label htmlFor="rfc" className="text-[0.95rem] font-medium text-azul">
+              {a.rfcLabel}
             </label>
             <input
-              id="folio"
-              name="folio"
+              id="rfc"
+              name="rfc"
               type="text"
-              defaultValue={folioPrecargado}
               required
-              maxLength={12}
-              placeholder="VER-XXXXXX"
+              maxLength={16}
+              autoComplete="off"
+              placeholder="XAXX010101000"
               autoCapitalize="characters"
               spellCheck={false}
               className="w-full rounded-brand border border-gris bg-blanco px-4 py-3 text-base uppercase tracking-wider text-carbon placeholder:normal-case placeholder:tracking-normal placeholder:text-carbon/40 transition-[border-color] focus:border-azul focus:outline-none focus-visible:outline-2 focus-visible:outline-dorado"
             />
-            <p className="text-sm text-carbon/70">{a.folioHint}</p>
+            <p className="text-sm text-carbon/70">{a.rfcHint}</p>
           </div>
 
           <button

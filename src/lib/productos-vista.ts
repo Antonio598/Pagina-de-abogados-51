@@ -4,7 +4,7 @@
 // serializables, nada de funciones. Pasar una función de un componente de
 // servidor a uno de cliente rompe el renderizado.
 
-import { creditoRepresentacion, productos, promocion, type Producto, type ProductoId } from "@content/productos";
+import { catalogoActivo, creditoRepresentacion, promocion, type Producto, type ProductoId } from "@content/productos";
 import { formatMoney, MONEDA } from "./pricing";
 
 export type ProductoVista = {
@@ -52,8 +52,9 @@ export const vistaDe = (p: Producto, promoActiva = false): ProductoVista => {
   };
 };
 
+/** Solo lo agendable hoy: con el cobro archivado, la llamada gratuita. */
 export const productosVista = (promoActiva = false): ProductoVista[] =>
-  productos.map((p) => vistaDe(p, promoActiva));
+  catalogoActivo.map((p) => vistaDe(p, promoActiva));
 
 /** El texto del crédito ya resuelto en importes, listo para pintar. */
 export const creditoVista = () => ({

@@ -10,7 +10,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { dbReady } from "@/lib/db";
 import { cabecerasDescarga, leerDocumentoDeCliente } from "@/lib/documentos";
-import { getSesionPortal } from "@/lib/portal-auth";
+import { sesionPortalVigente } from "@/lib/portal";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,8 +18,9 @@ export const dynamic = "force-dynamic";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function GET(_req: NextRequest, ctx: RouteContext<"/api/portal/documentos/[id]">) {
-  const sesion = await getSesionPortal();
-  if (!sesion || !dbReady) return new NextResponse(null, { status: 404 });
+  if (!dbReady) return new NextResponse(null, { status: 404 });
+  const sesion = await sesionPortalVigente();
+  if (!sesion) return new NextResponse(null, { status: 404 });
 
   const { id } = await ctx.params;
   if (!UUID_RE.test(id)) return new NextResponse(null, { status: 404 });

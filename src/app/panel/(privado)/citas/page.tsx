@@ -16,7 +16,7 @@ import {
   situaciones,
   situacionValues,
 } from "@content/productos";
-import { nuevoFolio } from "@/lib/booking";
+import { horaLocalAUtc, nuevoFolio } from "@/lib/booking";
 import { site } from "@content/site";
 import { cn } from "@/lib/utils";
 import { CitaDetalle, estadoCredito } from "@/components/panel/CitaDetalle";
@@ -55,8 +55,8 @@ async function crearCitaManual(formData: FormData) {
   const situacionRaw = String(formData.get("situacion") ?? "");
   const descripcion = String(formData.get("descripcion") ?? "").trim().slice(0, 2000);
 
-  const inicio = new Date(cuando);
-  if (!nombre || !correo || !telefono || Number.isNaN(inicio.getTime())) return;
+  const inicio = horaLocalAUtc(cuando);
+  if (!nombre || !correo || !telefono || !inicio) return;
 
   const producto = productoODefecto(productoId);
   const fin = new Date(inicio.getTime() + producto.duracionMinutos * 60_000);

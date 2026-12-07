@@ -3,7 +3,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AlertTriangle, CalendarClock, CalendarX2, Check, Info, KeyRound } from "lucide-react";
-import { formatDateTimeLong } from "@/lib/booking";
+import { formatDateTimeLong, horaLocalAUtc } from "@/lib/booking";
 import { dbReady } from "@/lib/db";
 import { Logo } from "@/components/layout/Logo";
 import { esc, layout, sendMail } from "@/lib/mailer";
@@ -79,7 +79,7 @@ async function solicitar(formData: FormData) {
   // Una solicitud pendiente por cita: no se acumulan duplicados.
   if (await solicitudPendiente(cita.id)) volver("ok");
 
-  const slotPropuesto = tipo === "reprogramar" && cuando ? new Date(cuando) : null;
+  const slotPropuesto = tipo === "reprogramar" && cuando ? horaLocalAUtc(cuando) : null;
   const creada = await crearSolicitud({
     cita,
     tipo,

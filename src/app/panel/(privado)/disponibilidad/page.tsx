@@ -1,6 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { CalendarClock } from "lucide-react";
-import { formatDateTimeLong, SLOT_MINUTES } from "@/lib/booking";
+import { formatDateTimeLong, horaLocalAUtc, SLOT_MINUTES } from "@/lib/booking";
 import { db, dbReady, t, type AvailabilityBlock, type AvailabilityRule } from "@/lib/db";
 import { getSession } from "@/lib/panel-auth";
 import { Button } from "@/components/ui/Button";
@@ -40,10 +40,13 @@ async function agregarBloqueo(formData: FormData) {
   const inicio = String(formData.get("inicio") ?? "");
   const fin = String(formData.get("fin") ?? "");
   const motivo = String(formData.get("motivo") ?? "").slice(0, 120);
-  if (!inicio || !fin || new Date(fin) <= new Date(inicio)) return;
+  // Las horas del formulario son de Ciudad de México, no del servidor.
+  const desde = horaLocalAUtc(inicio);
+  const hasta = horaLocalAUtc(fin);
+  if (!desde || !hasta || hasta <= desde) return;
   await db()`
     insert into ${t("availability_blocks")} (inicio, fin, motivo)
-    values (${new Date(inicio)}, ${new Date(fin)}, ${motivo || null})`;
+    values (${desde}, ${hasta}, ${motivo || null})`;
   revalidatePath("/panel/disponibilidad");
 }
 

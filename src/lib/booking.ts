@@ -53,6 +53,27 @@ export const zonedToUtc = (year: number, month: number, day: number, hour: numbe
   return new Date(guess - offsetMs(first, tz));
 };
 
+/**
+ * Valor de un <input type="datetime-local"> ("2026-12-07T10:00") → instante UTC,
+ * leído como hora de la zona de trabajo. NO usar `new Date(valor)`: sin zona,
+ * el servidor lo interpreta en SU zona (UTC en el contenedor) y la hora que se
+ * guarda queda corrida seis horas respecto a la que escribió la persona.
+ */
+export const horaLocalAUtc = (valor: string, tz = TZ): Date | null => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(valor.trim());
+  if (!m) return null;
+  const [, y, mo, d, h, mi] = m.map(Number);
+  const fecha = zonedToUtc(y, mo, d, h, mi, tz);
+  return Number.isNaN(fecha.getTime()) ? null : fecha;
+};
+
+/** Instante → valor para precargar un <input type="datetime-local">, en la zona de trabajo. */
+export const utcAHoraLocal = (date: Date, tz = TZ) => {
+  const p = partsIn(date, tz);
+  const dos = (n: number) => String(n).padStart(2, "0");
+  return `${p.year}-${dos(p.month)}-${dos(p.day)}T${dos(p.hour)}:${dos(p.minute)}`;
+};
+
 /** "2026-10-15" → partes numéricas. */
 export const parseISODate = (iso: string) => {
   const [y, m, d] = iso.split("-").map(Number);

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { CalendarClock, CheckCheck, Inbox, X } from "lucide-react";
-import { formatDateTimeLong, SLOT_MINUTES } from "@/lib/booking";
+import { formatDateTimeLong, horaLocalAUtc, SLOT_MINUTES, utcAHoraLocal } from "@/lib/booking";
 import { dbReady } from "@/lib/db";
 import { getSession } from "@/lib/panel-auth";
 import {
@@ -33,8 +33,8 @@ async function aplicar(formData: FormData) {
     await aplicarCancelacion(id, sesion.usuario);
   } else if (accion === "reprogramar") {
     const cuando = String(formData.get("cuando") ?? "");
-    const inicio = new Date(cuando);
-    if (Number.isNaN(inicio.getTime())) return;
+    const inicio = horaLocalAUtc(cuando);
+    if (!inicio) return;
     // La duración la fija el servidor, no el formulario.
     const fin = new Date(inicio.getTime() + SLOT_MINUTES * 60_000);
     await aplicarReprogramacion(id, sesion.usuario, inicio, fin);
@@ -187,11 +187,7 @@ export default async function CancelacionesPage({ searchParams }: PageProps<"/pa
                           type="datetime-local"
                           required
                           defaultValue={
-                            s.slot_propuesto
-                              ? new Date(s.slot_propuesto.getTime() - s.slot_propuesto.getTimezoneOffset() * 60000)
-                                  .toISOString()
-                                  .slice(0, 16)
-                              : undefined
+                            s.slot_propuesto ? utcAHoraLocal(s.slot_propuesto) : undefined
                           }
                           className="min-h-10 w-full rounded-brand border border-gris bg-blanco px-3 text-[0.9rem] text-carbon focus:border-azul focus:outline-none"
                         />

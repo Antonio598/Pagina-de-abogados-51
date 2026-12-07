@@ -154,15 +154,15 @@ export const miCita = {
   acceso: {
     eyebrow: "Tu cita",
     title: "Cancelar o mover tu cita",
-    text: "Con tu teléfono y el folio que recibiste al confirmar tu pago puedes pedir que cancelemos tu cita o que la movamos a otro horario.",
+    text: "Con tu teléfono y el folio que recibiste al agendar puedes pedir que cancelemos tu cita o que la movamos a otro horario.",
     telefonoLabel: "Teléfono",
     telefonoHint: "El mismo que nos diste.",
     folioLabel: "Folio",
-    folioHint: "Lo recibiste al pagar, con el formato VER-XXXXXX.",
+    folioHint: "Lo recibiste al agendar, con el formato VER-XXXXXX.",
     cta: "Ver mi cita",
     // Un solo mensaje para todos los fallos: no revela si ese teléfono tiene acceso.
     error:
-      "No encontramos una cita con esos datos. Revisa tu folio (lo recibiste al pagar, con el formato VER-XXXXXX) y el teléfono tal como lo registraste.",
+      "No encontramos una cita con esos datos. Revisa tu folio (lo recibiste al agendar, con el formato VER-XXXXXX) y el teléfono tal como lo registraste.",
     bloqueado: "Demasiados intentos. Por seguridad, espera unos minutos antes de volver a intentarlo.",
     noConfigurado: "Esta página no está disponible en este momento. Escríbenos por los canales de contacto.",
   },

@@ -53,7 +53,7 @@ export default async function ConfirmacionPage({ searchParams }: PageProps<"/con
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-12 lg:py-20">
-      <EventoConfirmada />
+      <EventoConfirmada folio={cita?.folio} />
       <div className="anim-rise">
         <CheckCircle2 className="size-11 text-azul" strokeWidth={1.5} aria-hidden />
         <h1 className="font-display type-h1 mt-4 text-balance text-azul">

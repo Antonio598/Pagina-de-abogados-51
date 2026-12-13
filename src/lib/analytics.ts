@@ -35,6 +35,7 @@ type DataLayerEntry = Record<string, unknown>;
 declare global {
   interface Window {
     dataLayer?: DataLayerEntry[];
+    gtag?: (...args: unknown[]) => void;
   }
 }
 
@@ -76,6 +77,40 @@ const deviceInfo = () => {
     device: w < 640 ? "mobile" : w < 1024 ? "tablet" : "desktop",
     resolution: `${window.screen.width}x${window.screen.height}`,
   };
+};
+
+// Conversión "Reservar cita" de Google Ads.
+const ADS_CONVERSION_RESERVA = "AW-18539493025/moBaCJ_7scsdEKHtqIhF";
+
+/**
+ * Registra en Google Ads la conversión de cita agendada.
+ *
+ * window.gtag solo existe si la persona aceptó cookies de publicidad (lo define
+ * ConsentTags): sin ese consentimiento no se envía nada. Como ese script corre
+ * afterInteractive, puede no estar listo cuando la página de confirmación
+ * monta; se reintenta unos segundos antes de rendirse.
+ *
+ * `transactionId` (folio o sesión de pago) hace que Google Ads no cuente dos
+ * veces la misma cita si la persona recarga la confirmación.
+ */
+export const conversionReserva = (transactionId?: string) => {
+  if (typeof window === "undefined") return;
+  const clave = `ads_reserva:${transactionId ?? "sin_id"}`;
+  if (sentOnce.has(clave)) return;
+  sentOnce.add(clave);
+
+  let intentos = 0;
+  const enviar = () => {
+    if (typeof window.gtag === "function") {
+      window.gtag("event", "conversion", {
+        send_to: ADS_CONVERSION_RESERVA,
+        ...(transactionId ? { transaction_id: transactionId } : {}),
+      });
+      return;
+    }
+    if (++intentos < 20) window.setTimeout(enviar, 500);
+  };
+  enviar();
 };
 
 export const track = (event: AnalyticsEvent, payload: EventPayload = {}, opts?: { once?: string }) => {

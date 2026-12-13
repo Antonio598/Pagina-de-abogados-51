@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { CalendarCheck, CheckCircle2, FileUp, Loader2, TriangleAlert } from "lucide-react";
 import { landing } from "@content/landing";
 import { process as proceso } from "@content/process";
-import { track } from "@/lib/analytics";
+import { conversionReserva, track } from "@/lib/analytics";
 
 type Estado = {
   status?: string;
@@ -40,6 +40,7 @@ export const ConfirmacionEstado = ({ sessionId }: { sessionId?: string }) => {
         if (json.ok) setEstado(json);
         if (json.status === "pagada") {
           track("agenda_confirmada", { section: "landing", result: "completado" }, { once: `confirmada_${sessionId}` });
+          conversionReserva(json.folio ?? sessionId);
           return;
         }
       } catch {
